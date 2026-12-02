@@ -1,7 +1,7 @@
 //! v3 同步包：清单、命名、包身份、冻结副本、原子发布与列表。
 
 use std::collections::BTreeSet;
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -375,7 +375,11 @@ pub fn publish<S: Serialize>(
     if !staging.path().join(payload).is_file() {
         return invalid("暂存载荷不存在");
     }
-    File::open(staging.path().join(payload))?.sync_all()?;
+    // Windows 的 FlushFileBuffers 要求写权限，只读句柄会返回拒绝访问。
+    OpenOptions::new()
+        .write(true)
+        .open(staging.path().join(payload))?
+        .sync_all()?;
     let journal = Journal {
         staging: staging.keep(),
         transfer: transfer.to_path_buf(),
