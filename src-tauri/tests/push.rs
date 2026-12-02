@@ -8,7 +8,9 @@ mod support;
 use std::path::{Path, PathBuf};
 
 use git_offline_sync_lib::core::error::SyncError;
-use git_offline_sync_lib::core::git::{Git, LogEvent, LogKind, OperationRegistry};
+#[cfg(unix)]
+use git_offline_sync_lib::core::git::OperationRegistry;
+use git_offline_sync_lib::core::git::{Git, LogEvent, LogKind};
 use git_offline_sync_lib::core::intranet::push::{PushOutcome, PushPlan};
 use git_offline_sync_lib::core::intranet::{intake, push};
 
