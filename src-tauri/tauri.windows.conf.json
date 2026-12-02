@@ -9,12 +9,9 @@
         "height": 600,
         "minWidth": 900,
         "minHeight": 600,
-        "decorations": false,
-        "resizable": true,
-        "maximizable": true,
-        "minimizable": true,
-        "closable": true,
-        "shadow": true
+        "decorations": true,
+        "titleBarStyle": "Visible",
+        "hiddenTitle": false
       }
     ]
   }

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="light" style="color-scheme: light; background-color: #ffffff">
+<html lang="zh-CN" data-theme="light" style="color-scheme: light; background-color: #fafafa">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#fafafa" />
     <title>Git 离线同步</title>
     <script>
       (() => {
@@ -14,7 +14,7 @@
         } catch {}
         const dark = preference === "dark" || (preference === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
         const theme = dark ? "dark" : "light";
-        const background = dark ? "#181818" : "#ffffff";
+        const background = dark ? "#09090b" : "#fafafa";
         document.documentElement.dataset.theme = theme;
         document.documentElement.style.colorScheme = theme;
         document.documentElement.style.backgroundColor = background;

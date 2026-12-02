@@ -67,6 +67,8 @@ fn fit_to_monitor<R: Runtime>(window: &Window<R>) -> tauri::Result<()> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let bindings = commands::builder();
+    let handler = bindings.invoke_handler();
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -79,7 +81,9 @@ pub fn run() {
         // 检查 / 下载 / 安装更新（GitHub Releases 上的 latest.json），安装后重启
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
-        .setup(|app| {
+        .setup(move |app| {
+            bindings.mount_events(app);
+            app.manage(commands::AppState::new(app.path().app_config_dir()?));
             STARTED.get_or_init(Instant::now);
             // 默认尺寸本身也可能放不下（小屏 + 高缩放）
             if let Some(window) = app.get_webview_window("main") {
@@ -111,36 +115,18 @@ pub fn run() {
                 _ => {}
             }
         })
-        .manage(commands::AppState::default())
-        .invoke_handler(tauri::generate_handler![
-            commands::load_config,
-            commands::save_config,
-            commands::environment,
-            commands::repo_status,
-            commands::cancel_operation,
-            commands::active_operation,
-            commands::sync_state,
-            commands::list_packages,
-            commands::abort_op,
-            commands::continue_op,
-            commands::rebase_onto,
-            commands::delete_local_branch,
-            commands::init_mirror,
-            commands::export_out,
-            commands::import_patches,
-            commands::prepare_push,
-            commands::execute_push,
-            commands::import_return,
-            commands::fast_forward_return,
-            commands::sync_updates,
-            commands::dev_sync_status,
-            commands::configure_repo,
-            commands::create_branch,
-            commands::export_back,
-            commands::export_patches,
-        ])
+        .invoke_handler(handler)
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+#[test]
+fn export_bindings() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/bindings.ts");
+    commands::builder()
+        .export(specta_typescript::Typescript::default(), path)
+        .expect("export TypeScript bindings");
 }
 
 #[cfg(test)]
