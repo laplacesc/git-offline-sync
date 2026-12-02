@@ -472,10 +472,13 @@ fn ovnfs_detection_reports_problems() {
     assert!(o.is_none() && !s.available);
     assert_eq!(s.problem.as_deref(), Some("未检测到 ovnfs"));
 
-    // 能运行但版本输出不对的程序。
-    let (s, o) = ovnfs::detect(Some("/bin/echo"));
-    assert!(o.is_none() && !s.available);
-    assert!(s.problem.unwrap().contains("版本"));
+    // 能运行但版本输出不对的程序（Windows 没有 /bin/echo）。
+    #[cfg(unix)]
+    {
+        let (s, o) = ovnfs::detect(Some("/bin/echo"));
+        assert!(o.is_none() && !s.available);
+        assert!(s.problem.unwrap().contains("版本"));
+    }
 }
 
 // ---------- ovnfs 后端 ----------
