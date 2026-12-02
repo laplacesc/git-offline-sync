@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base { html, body { margin: 0; padding: 0; } body { overscroll-behavior: none; } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; } .font-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }</style><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        app: '#09090B',
+        sidebar: '#18181B',
+        card: '#18181B',
+        muted: '#27272A',
+        border: '#27272A',
+        'border-strong': '#3F3F46',
+        fg: '#FAFAFA',
+        'fg-secondary': '#A1A1AA',
+        'fg-muted': '#71717A',
+        accent: '#3B82F6',
+        'accent-hover': '#60A5FA',
+        'accent-subtle': '#172554',
+        'on-accent': '#FFFFFF',
+        success: '#22C55E',
+        'success-bg': '#052E16',
+        warning: '#F59E0B',
+        'warning-bg': '#451A03',
+        error: '#EF4444',
+        'error-bg': '#450A0A',
+        info: '#38BDF8',
+        'info-bg': '#082F49',
+        'log-bg': '#09090B',
+        'log-fg': '#D4D4D8'
+      },
+      fontFamily: {
+        sans: ['Inter', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+        mono: ['JetBrains Mono', 'ui-monospace', 'monospace']
+      },
+      fontSize: {
+        caption: ['11px', '16px'],
+        label: ['12px', '16px'],
+        body: ['13px', '20px'],
+        emphasis: ['14px', '20px'],
+        title: ['16px', '24px'],
+        page: ['20px', '28px']
+      },
+      borderRadius: {
+        sm: '4px',
+        DEFAULT: '6px',
+        lg: '8px'
+      }
+    }
+  }
+};</script></head><body class="bg-app font-sans text-fg select-none antialiased"><header class="fixed top-0 left-0 right-0 h-7 bg-sidebar border-b border-border z-50 flex items-center justify-between px-3"><div class="flex items-center gap-2"><div class="flex items-center gap-1"><div class="w-3 h-3 rounded-full bg-error"></div><div class="w-3 h-3 rounded-full bg-fg-muted"></div><div class="w-3 h-3 rounded-full bg-accent"></div></div></div><div class="text-label font-medium text-fg-secondary flex items-center gap-1 font-mono"><span class="material-symbols-outlined text-[14px] text-accent">sync_alt</span><span>Git 离线同步 v3.2.0 — platform-core</span></div><div class="w-8 h-6 flex items-center justify-end"><div class="w-5 h-5 rounded-full bg-accent flex items-center justify-center text-on-accent"><span class="material-symbols-outlined text-caption">person</span></div></div></header><aside class="fixed left-0 top-7 bottom-0 w-[220px] bg-sidebar border-r border-border z-40 flex flex-col justify-between p-2"><div class="flex flex-col gap-2"><div class="px-2 py-1.5 rounded-lg bg-app border border-border flex items-center justify-between"><div class="flex flex-col min-w-0"><div class="flex items-center gap-1"><span class="text-caption font-medium text-fg truncate">平台核心</span><span class="text-caption px-1 rounded-sm bg-muted text-fg-secondary font-medium">外网</span></div><span class="text-caption font-mono text-fg-muted truncate">platform-core</span></div><span class="material-symbols-outlined text-title text-fg-muted">unfold_more</span></div><nav class="flex flex-col gap-1 mt-2" data-active-classes="bg-muted text-accent font-medium"><a aria-current="page" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-muted text-accent font-medium" data-path="overview" href="#"><span class="material-symbols-outlined text-title">dashboard</span><span class="text-body">概览</span></a><a class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-body text-fg-secondary hover:bg-muted hover:text-fg" data-path="workspace" href="#"><span class="material-symbols-outlined text-title">source_notes</span><span class="text-body">工作区</span></a><a class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-body text-fg-secondary hover:bg-muted hover:text-fg" data-path="export-sync" href="#"><span class="material-symbols-outlined text-title">upload</span><span class="text-body">回传导出</span></a><a class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-body text-fg-secondary hover:bg-muted hover:text-fg" data-path="settings" href="#"><span class="material-symbols-outlined text-title">settings</span><span class="text-body">设置</span></a></nav></div><div class="px-2 py-2 border-t border-border flex items-center justify-between text-caption text-fg-secondary"><div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-accent animate-pulse"></span><span>节点服务正常</span></div><span class="material-symbols-outlined text-emphasis text-fg-muted hover:text-fg cursor-pointer">refresh</span></div></aside><div class="pl-[220px]"><main class="relative pt-7 pb-[168px] min-h-screen bg-app px-6 py-4 w-full"><div class="flex flex-col w-full gap-4">
+<!-- PAGE HEADER -->
+<div class="flex items-center justify-between">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-2">
+<h1 class="text-page font-semibold tracking-tight text-fg">概览</h1>
+<span class="inline-flex items-center px-1.5 py-0.5 text-caption font-medium font-mono rounded-sm bg-info-bg text-info border border-border">EXT-NET</span>
+</div>
+<p class="text-label text-fg-secondary font-medium">外网环境 Git 增量包校验与导入管理</p>
+</div>
+<div class="flex items-center gap-2">
+<button class="h-8 px-3 rounded text-label font-medium text-fg bg-sidebar hover:bg-muted border border-border flex items-center gap-1">
+<span class="material-symbols-outlined text-title text-accent">sync</span>
+<span>扫描传输目录</span>
+</button>
+<button class="h-8 px-3 rounded text-label font-medium text-fg-secondary hover:text-fg bg-sidebar hover:bg-muted border border-border flex items-center gap-1">
+<span class="material-symbols-outlined text-title">tune</span>
+<span>导入设置</span>
+</button>
+</div>
+</div>
+<!-- TOP ROW: TWO CARDS -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+<!-- Card 1: 镜像状态 -->
+<div class="rounded-lg bg-card border border-border p-4 flex flex-col justify-between gap-4">
+<div>
+<div class="flex items-center justify-between pb-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-title text-accent">dataset</span>
+<span class="text-emphasis font-semibold text-fg">镜像状态</span>
+</div>
+<span class="text-caption font-mono px-2 py-0.5 rounded bg-muted text-fg-secondary font-medium">
+            序号组 <span class="text-accent font-semibold">1a2b3c4d</span>
+</span>
+</div>
+<div class="flex items-baseline gap-3 my-1">
+<span class="text-page font-bold tracking-tight text-fg">已导入 #12</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-caption font-medium bg-accent-subtle text-accent-hover border border-border">
+<span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
+            镜像与本地一致
+          </span>
+</div>
+</div>
+<div class="space-y-2 pt-2 text-label">
+<div class="flex items-center justify-between">
+<span class="text-fg-secondary">最近导入时间</span>
+<span class="text-fg font-mono">2026-12-02 10:05 <span class="text-fg-muted text-caption font-sans">(约 45 分钟前)</span></span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="text-fg-secondary text-caption">镜像路径</span>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-app border border-border text-caption font-mono text-fg">
+<span class="truncate">/Users/zhangwei/GitSync/mirrors/platform-core.git</span>
+<button class="ml-2 text-accent hover:text-accent-hover whitespace-nowrap font-sans font-medium text-caption flex items-center gap-1">
+<span class="material-symbols-outlined text-body">folder_open</span>
+              打开目录
+            </button>
+</div>
+</div>
+<div class="flex items-center justify-between text-caption text-fg-muted pt-1">
+<span>裸仓库规格</span>
+<span class="font-mono text-fg-secondary">bare mirror · 420 MB · 18 个远程分支追踪中</span>
+</div>
+</div>
+</div>
+<!-- Card 2: 开发仓库 -->
+<div class="rounded-lg bg-card border border-border p-4 flex flex-col justify-between gap-3">
+<div>
+<div class="flex items-center justify-between pb-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-title text-accent">laptop_mac</span>
+<span class="text-emphasis font-semibold text-fg">开发仓库</span>
+</div>
+<button class="h-8 px-2.5 rounded text-caption font-medium bg-muted hover:bg-border-strong text-fg flex items-center gap-1 border border-border">
+<span class="material-symbols-outlined text-body text-accent">sync</span>
+            同步开发仓库
+          </button>
+</div>
+<div class="flex flex-col gap-1 mb-2">
+<span class="text-fg-secondary text-caption">主工作树路径</span>
+<div class="px-2.5 py-1.5 rounded-lg bg-app border border-border text-caption font-mono text-fg truncate">
+            /Users/zhangwei/code/platform-core
+          </div>
+</div>
+<div class="space-y-1 text-label mt-2">
+<div class="flex items-center gap-2">
+<span class="text-caption font-medium px-1.5 py-0.5 rounded-sm bg-accent-subtle text-accent-hover border border-border">已同步</span>
+<span class="text-fg text-label truncate">已同步至最新导入包 <span class="font-mono text-caption text-fg-muted">(commit 7f8a9e2, 10:06)</span></span>
+</div>
+</div>
+</div>
+<!-- Divider / Secondary sync simulation state -->
+<div class="p-2 rounded-lg bg-app border border-border flex flex-col gap-1 text-caption">
+<div class="flex items-center justify-between">
+<span class="text-fg-muted font-medium">状态观测 / 回退保护</span>
+<button class="text-accent hover:text-accent-hover text-caption font-medium">重试同步</button>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-caption font-medium px-1.5 py-0.5 rounded-sm bg-error-bg text-error border border-border">分支就绪</span>
+<span class="text-fg-secondary font-mono truncate text-caption">origin/main &amp; origin/release-v3.2 tracking 0 commit behind</span>
+</div>
+</div>
+</div>
+</div>
+<!-- BELOW: FULL-WIDTH TABLE CARD "导入队列" -->
+<div class="rounded-lg bg-card border border-border flex flex-col">
+<!-- Table Header Info Bar -->
+<div class="p-3 flex flex-wrap items-center justify-between gap-3 bg-card border-b border-border rounded-t-lg">
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-emphasis text-accent">inbox</span>
+<span class="text-body font-semibold text-fg">导入队列</span>
+</div>
+<div class="flex items-center gap-1 bg-app border border-border px-2 py-0.5 rounded-lg text-caption font-mono text-fg-secondary">
+<span class="text-fg-muted">传输目录:</span>
+<span class="text-fg">/Volumes/USB/传输/platform-core</span>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1 text-caption px-2 py-0.5 rounded-full bg-muted text-fg-secondary font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+          共 7 个包文件 · 1 个断链缺口
+        </span>
+<button class="text-caption font-medium text-accent hover:text-accent-hover flex items-center gap-1">
+<span class="material-symbols-outlined text-emphasis">edit_note</span>
+          更改路径
+        </button>
+</div>
+</div>
+<!-- Table Container -->
+<div class="w-full overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="h-9 bg-app border-b border-border text-fg-secondary text-caption font-medium tracking-wide">
+<th class="px-3 py-0 font-medium w-[90px]">状态</th>
+<th class="px-3 py-0 font-medium min-w-[240px]">文件名</th>
+<th class="px-2 py-0 font-medium w-[60px]">序号</th>
+<th class="px-2 py-0 font-medium w-[70px]">类型</th>
+<th class="px-2 py-0 font-medium w-[75px] text-right">大小</th>
+<th class="px-4 py-0 font-medium min-w-[260px]">说明</th>
+<th class="px-3 py-0 font-medium w-[120px] text-right">操作</th>
+</tr>
+</thead>
+<tbody class="text-body divide-y divide-border">
+<!-- Row 1: 下一个 (Ready) -->
+<tr class="h-9 hover:bg-muted bg-accent-subtle/30">
+<td class="px-3 py-1">
+<span class="inline-flex items-center px-1.5 py-0.5 text-caption font-medium rounded bg-accent text-on-accent font-sans">
+                下一个
+              </span>
+</td>
+<td class="px-3 py-1 font-mono text-label font-medium text-fg flex items-center gap-1">
+<span class="material-symbols-outlined text-emphasis text-accent">package_2</span>
+<span>proj-incr-0013-1a2b3c4d.bundle</span>
+</td>
+<td class="px-2 py-1 font-mono text-label font-semibold text-accent">#13</td>
+<td class="px-2 py-1">
+<span class="px-1.5 py-0.5 rounded-sm text-caption font-medium bg-accent-subtle text-accent-hover border border-border">增量</span>
+</td>
+<td class="px-2 py-1 font-mono text-label text-fg-secondary text-right">3.1 MB</td>
+<td class="px-4 py-1 text-label text-fg font-medium">
+              可直接导入 <span class="text-fg-muted text-caption font-mono">(基线 #12 匹配)</span>
+</td>
+<td class="px-3 py-1 text-right">
+<button class="h-8 px-2.5 rounded text-caption font-medium bg-accent text-on-accent hover:bg-accent-hover">
+                导入下一包
+              </button>
+</td>
+</tr>
+<!-- Row 2: 需确认 (Full Bundle / New Seq) -->
+<tr class="h-9 hover:bg-muted">
+<td class="px-3 py-1">
+<span class="inline-flex items-center px-1.5 py-0.5 text-caption font-medium rounded bg-warning-bg text-warning border border-border">
+                需确认
+              </span>
+</td>
+<td class="px-3 py-1 font-mono text-label text-fg">proj-full-0001-5e6f7a8b.bundle</td>
+<td class="px-2 py-1 font-mono text-label text-fg-secondary">#1</td>
+<td class="px-2 py-1">
+<span class="px-1.5 py-0.5 rounded-sm text-caption font-medium bg-warning-bg text-warning border border-border">全量</span>
+</td>
+<td class="px-2 py-1 font-mono text-label text-fg-secondary text-right">402.0 MB</td>
+<td class="px-4 py-1 text-label text-fg-secondary">
+              新序号组 <span class="font-mono text-fg">5e6f7a8b</span> (需确认是否切换追踪源)
+            </td>
+<td class="px-3 py-1 text-right">
+<button class="h-8 px-2 rounded text-caption font-medium bg-muted hover:bg-border-strong text-fg border border-border">
+                查看并确认
+              </button>
+</td>
+</tr>
+<!-- Row 3: 需确认 (Gap ahead) -->
+<tr class="h-9 hover:bg-muted">
+<td class="px-3 py-1">
+<span class="inline-flex items-center px-1.5 py-0.5 text-caption font-medium rounded bg-warning-bg text-warning border border-border">
+                需确认
+              </span>
+</td>
+<td class="px-3 py-1 font-mono text-label text-fg">proj-incr-0015-1a2b3c4d.bundle</td>
+<td class="px-2 py-1 font-mono text-label text-fg-secondary">#15</td>
+<td class="px-2 py-1">
+<span class="px-1.5 py-0.5 rounded-sm text-caption font-medium bg-accent-subtle text-accent-hover border border-border">增量</span>
+</td>
+<td class="px-2 py-1 font-mono text-label text-fg-secondary text-right">8.4 MB</td>
+<td class="px-4 py-1 text-label text-fg-secondary">
+              序号跳空 <span class="text-error font-medium">(前序缺少 #14)</span>
+</td>
+<td class="px-3 py-1 text-right">
+<button class="h-8 px-2 rounded text-caption font-medium bg-muted hover:bg-border-strong text-fg border border-border">
+                详情
+              </button>
+</td>
+</tr>
+<!-- Row 4: 缺口 (Missing Chunk) -->
+<tr class="h-9 bg-error-bg/30 hover:bg-error-bg/50">
+<td class="px-3 py-1">
+<span class="inline-flex items-center px-1.5 py-0.5 text-caption font-medium rounded bg-error text-on-accent">
+                缺口
+              </span>
+</td>
+<td class="px-3 py-1 font-mono italic text-label text-error">(缺失数据包)</td>
+<td class="px-2 py-1 font-mono text-label font-semibold text-error">#14</td>
+<td class="px-2 py-1">
+<span class="px-1.5 py-0.5 rounded-sm text-caption font-medium bg-muted text-fg-muted">增量</span>
+</td>
+<td class="px-2 py-1 font-mono text-label text-fg-muted text-right">-</td>
+<td class="px-4 py-1 text-label text-error font-medium">
+              缺少 #14 增量包，需要内网重新导出 #14
+            </td>
+<td class="px-3 py-1 text-right">
+<button class="text-caption font-medium text-error hover:underline cursor-pointer">
+                联系内网专员
+              </button>
+</td>
+</tr>
+<!-- Row 5: 已导入 #12 -->
+<tr class="h-9 opacity-50 hover:opacity-80">
+<td class="px-3 py-1">
+<span class="inline-flex items-center px-1.5 py-0.5 text-caption font-medium rounded bg-muted text-fg-muted">
+                已导入
+              </span>
+</td>
+<td class="px-3 py-1 font-mono text-label text-fg-secondary">proj-incr-0012-1a2b3c4d.bundle</td>
+<td class="px-2 py-1 font-mono text-label text-fg-secondary">#12</td>
+<td class="px-2 py-1">
+<span class="px-1.5 py-0.5 rounded-sm text-caption font-medium bg-muted text-fg-muted">增量</span>
+</td>
+<td class="px-2 py-1 font-mono text-label text-fg-muted text-right">4.2 MB</td>
+<td class="px-4 py-1 text-label text-fg-muted">已于 2026-12-02 10:05 导入</td>
+<td class="px-3 py-1 text-right">
+<button class="text-caption text-fg-muted hover:text-fg hover:underline cursor-pointer">校验记录</button>
+</td>
+</tr>
+<!-- Row 6: 已导入 #11 -->
+<tr class="h-9 opacity-50 hover:opacity-80">
+<td class="px-3 py-1">
+<span class="inline-flex items-center px-1.5 py-0.5 text-caption font-medium rounded bg-muted text-fg-muted">
+                已导入
+              </span>
+</td>
+<td class="px-3 py-1 font-mono text-label text-fg-secondary">proj-incr-0011-1a2b3c4d.bundle</td>
+<td class="px-2 py-1 font-mono text-label text-fg-secondary">#11</td>
+<td class="px-2 py-1">
+<span class="px-1.5 py-0.5 rounded-sm text-caption font-medium bg-muted text-fg-muted">增量</span>
+</td>
+<td class="px-2 py-1 font-mono text-label text-fg-muted text-right">1.8 MB</td>
+<td class="px-4 py-1 text-label text-fg-muted">已于 2026-11-28 17:05 导入</td>
+<td class="px-3 py-1 text-right">
+<button class="text-caption text-fg-muted hover:text-fg hover:underline cursor-pointer">校验记录</button>
+</td>
+</tr>
+<!-- Row 7: 不可用 (Incompatible format) -->
+<tr class="h-9 hover:bg-muted">
+<td class="px-3 py-1">
+<span class="inline-flex items-center px-1.5 py-0.5 text-caption font-medium rounded bg-muted text-fg-muted">
+                不可用
+              </span>
+</td>
+<td class="px-3 py-1 font-mono text-label text-fg-muted">proj-incr-0009-old.bundle</td>
+<td class="px-2 py-1 font-mono text-label text-fg-muted">#9</td>
+<td class="px-2 py-1">
+<span class="px-1.5 py-0.5 rounded-sm text-caption font-medium bg-muted text-fg-muted">增量</span>
+</td>
+<td class="px-2 py-1 font-mono text-label text-fg-muted text-right">12.6 MB</td>
+<td class="px-4 py-1 text-label text-fg-muted">格式不兼容 (v1 旧版打包格式)</td>
+<td class="px-3 py-1 text-right">
+<button class="text-caption text-fg-muted hover:text-error hover:underline cursor-pointer">忽略</button>
+</td>
+</tr>
+<!-- Row 8: 不可用 (Missing Manifest) -->
+<tr class="h-9 hover:bg-muted">
+<td class="px-3 py-1">
+<span class="inline-flex items-center px-1.5 py-0.5 text-caption font-medium rounded bg-muted text-fg-muted">
+                不可用
+              </span>
+</td>
+<td class="px-3 py-1 font-mono text-label text-fg-muted">backup-1201.bundle</td>
+<td class="px-2 py-1 font-mono text-label text-fg-muted">-</td>
+<td class="px-2 py-1">
+<span class="px-1.5 py-0.5 rounded-sm text-caption font-medium bg-muted text-fg-muted">未知</span>
+</td>
+<td class="px-2 py-1 font-mono text-label text-fg-muted text-right">15.0 MB</td>
+<td class="px-4 py-1 text-label text-fg-muted">缺少清单 (无 manifest.json 元数据)</td>
+<td class="px-3 py-1 text-right">
+<button class="text-caption text-fg-muted hover:text-error hover:underline cursor-pointer">忽略</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer Meta -->
+<div class="px-3 py-2 bg-app rounded-b-lg flex items-center justify-between text-caption text-fg-muted border-t border-border">
+<div class="flex items-center gap-3">
+<span>已检测到 8 个文件 (可用 1 个，需确认 2 个，缺口 1 个)</span>
+<span class="w-1 h-1 rounded-full bg-fg-muted"></span>
+<span>SHA-256 自动签名检验已启用</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="hover:text-fg font-medium">隐藏已导入</button>
+<span class="w-1 h-1 rounded-full bg-fg-muted"></span>
+<button class="hover:text-fg font-medium">刷新列表</button>
+</div>
+</div>
+</div>
+</div></main></div><footer class="fixed bottom-0 left-[220px] right-0 z-40 bg-app border-t border-border flex flex-col"><div class="h-[140px] bg-log-bg flex flex-col font-mono text-label"><div class="h-7 px-3 bg-sidebar border-b border-border flex items-center justify-between text-caption font-sans"><div class="flex items-center gap-2 font-medium text-fg"><span class="material-symbols-outlined text-emphasis text-fg-muted">terminal</span><span>控制台日志</span><span class="text-caption text-fg-muted font-mono">(Git CLI v2.54.0)</span></div><div class="flex items-center gap-2"><button class="text-caption text-fg-secondary hover:text-fg flex items-center gap-1"><span class="material-symbols-outlined text-body">block</span>清空</button><span class="material-symbols-outlined text-emphasis text-fg-secondary hover:text-fg cursor-pointer">expand_more</span></div></div><div class="flex-1 p-2 overflow-y-auto space-y-1 font-mono text-caption leading-relaxed select-text bg-log-bg text-log-fg"><div class="flex items-center gap-2 text-accent"><span class="text-fg-muted select-none font-sans text-caption">14:20:30</span><span>$ git fetch --prune origin</span></div><div class="flex items-center gap-2 text-success"><span class="text-fg-muted select-none font-sans text-caption">14:20:31</span><span>Fetching origin refs/heads/* into local staging bundle</span></div><div class="flex items-center gap-2 text-warning"><span class="text-fg-muted select-none font-sans text-caption">14:20:31</span><span>warning: redirecting to https://gitlab.corp.local/platform/core.git/</span></div><div class="flex items-center gap-2 text-fg"><span class="text-fg-muted select-none font-sans text-caption">14:20:33</span><span>info: verifying SHA 1a2b3c4d9e0f224b package signature [OK]</span></div></div></div><div class="h-7 bg-sidebar border-t border-border px-3 flex items-center justify-between text-caption text-fg-secondary font-sans"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-emphasis text-accent animate-spin">progress_activity</span><span class="text-fg font-medium truncate max-w-md">正在导入 proj-incr-0013-1a2b3c4d.bundle… 校验中</span><button class="px-1.5 py-0.5 text-caption rounded-sm bg-muted border border-border-strong text-fg-secondary hover:bg-border-strong hover:text-fg">取消</button></div><div class="flex items-center gap-4 font-mono text-caption text-fg-muted"><span>磁盘可用: 48.2 GB</span><span>Git 2.54.0</span><div class="w-1.5 h-1.5 rounded-full bg-accent"></div></div></div></footer></body></html>
