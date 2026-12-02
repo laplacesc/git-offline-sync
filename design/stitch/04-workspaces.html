@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>外网工作区 - Git 离线同步</title>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            app: '#FAFAFA',
+            sidebar: '#F4F4F5',
+            card: '#FFFFFF',
+            muted: '#F4F4F5',
+            border: '#E4E4E7',
+            'border-strong': '#D4D4D8',
+            fg: '#18181B',
+            'fg-secondary': '#52525B',
+            'fg-muted': '#A1A1AA',
+            accent: '#2563EB',
+            'accent-hover': '#1D4ED8',
+            'accent-subtle': '#EFF6FF',
+            'on-accent': '#FFFFFF',
+            success: '#16A34A',
+            'success-bg': '#F0FDF4',
+            warning: '#D97706',
+            'warning-bg': '#FFFBEB',
+            error: '#DC2626',
+            'error-bg': '#FEF2F2',
+            info: '#0284C7',
+            'info-bg': '#F0F9FF',
+            'log-bg': '#18181B',
+            'log-fg': '#E4E4E7'
+          },
+          fontFamily: {
+            sans: ['Inter', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace']
+          },
+          fontSize: {
+            caption: ['11px', '16px'],
+            label: ['12px', '16px'],
+            body: ['13px', '20px'],
+            emphasis: ['14px', '20px'],
+            title: ['16px', '24px'],
+            page: ['20px', '28px']
+          },
+          borderRadius: {
+            sm: '4px',
+            DEFAULT: '6px',
+            lg: '8px'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D4D4D8;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #A1A1AA;
+    }
+  </style>
+</head>
+<body class="h-full bg-neutral-900 flex items-center justify-center font-sans antialiased select-none text-fg p-0 m-0 overflow-hidden">
+
+  <!-- Desktop App Window (Fixed 1200x760) -->
+  <div class="w-[1200px] h-[760px] bg-app rounded-lg overflow-hidden flex flex-col border border-border shadow-2xl relative">
+
+    <!-- 28px macOS Overlay Title-Bar Drag Strip -->
+    <header class="h-7 min-h-[28px] bg-sidebar border-b border-border flex items-center px-3 z-30 justify-between">
+      <div class="flex items-center space-x-2">
+        <span class="w-3 h-3 rounded-full bg-[#FF5F56] border border-[#E0443E]/50 inline-block cursor-pointer"></span>
+        <span class="w-3 h-3 rounded-full bg-[#FFBD2E] border border-[#DEA123]/50 inline-block cursor-pointer"></span>
+        <span class="w-3 h-3 rounded-full bg-[#27C93F] border border-[#1AAB29]/50 inline-block cursor-pointer"></span>
+      </div>
+      <div class="text-caption text-fg-muted font-mono tracking-wide">Git 离线同步 v3.2.0 — platform-core</div>
+      <div class="w-14"></div> <!-- Spacer to balance window title -->
+    </header>
+
+    <!-- Main Body: Sidebar + Main Workspace -->
+    <div class="flex-1 flex min-h-0 relative">
+
+      <!-- 220px Left Sidebar -->
+      <aside class="w-[220px] min-w-[220px] bg-sidebar border-r border-border flex flex-col justify-between z-10">
+        <div class="p-3">
+          <!-- Project Switcher Header -->
+          <div class="p-2 mb-3 bg-card border border-border rounded-lg flex items-center justify-between cursor-pointer hover:border-border-strong transition">
+            <div class="flex flex-col min-w-0 pr-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-emphasis font-semibold text-fg truncate">平台核心</span>
+                <span class="px-1.5 py-0.2 bg-info-bg text-info text-caption rounded-sm font-medium border border-info/20">外网</span>
+              </div>
+              <span class="text-caption text-fg-muted font-mono truncate">platform-core</span>
+            </div>
+            <i data-lucide="chevrons-up-down" class="w-4 h-4 text-fg-muted flex-shrink-0"></i>
+          </div>
+
+          <!-- Navigation Items -->
+          <nav class="space-y-1">
+            <a href="#" class="flex items-center gap-2.5 px-3 h-8 rounded text-body font-medium text-fg-secondary hover:text-fg hover:bg-muted transition">
+              <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+              <span>概览</span>
+            </a>
+            <a href="#" class="flex items-center gap-2.5 px-3 h-8 rounded text-body font-semibold bg-card text-accent border border-border shadow-sm">
+              <i data-lucide="folder-git-2" class="w-4 h-4 text-accent"></i>
+              <span>工作区</span>
+              <span class="ml-auto text-caption font-mono bg-accent-subtle text-accent px-1.5 rounded-sm">4</span>
+            </a>
+            <a href="#" class="flex items-center gap-2.5 px-3 h-8 rounded text-body font-medium text-fg-secondary hover:text-fg hover:bg-muted transition">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span>回传导出</span>
+            </a>
+            <a href="#" class="flex items-center gap-2.5 px-3 h-8 rounded text-body font-medium text-fg-secondary hover:text-fg hover:bg-muted transition">
+              <i data-lucide="settings" class="w-4 h-4"></i>
+              <span>设置</span>
+            </a>
+          </nav>
+        </div>
+
+        <!-- Sidebar Bottom Footer Info -->
+        <div class="p-3 border-t border-border flex items-center justify-between text-caption text-fg-muted">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-success"></span>
+            <span>节点服务正常</span>
+          </div>
+          <span class="font-mono">127.0.0.1</span>
+        </div>
+      </aside>
+
+      <!-- Main Content Container with relative stacking for Modal -->
+      <main class="flex-1 flex flex-col min-w-0 bg-app relative overflow-hidden">
+
+        <!-- Scrollable Main View Area (above bottom dock) -->
+        <div class="flex-1 overflow-y-auto p-5 pb-4">
+          
+          <!-- Page Header -->
+          <div class="flex items-start justify-between mb-4">
+            <div>
+              <h1 class="text-page font-bold text-fg leading-none mb-1">工作区</h1>
+              <p class="text-label text-fg-secondary">
+                工作区根目录 <span class="font-mono text-fg bg-muted px-1.5 py-0.5 rounded-sm border border-border">/Users/zhangwei/code/platform-core-ws</span>
+              </p>
+            </div>
+            <button class="h-8 px-3 bg-accent hover:bg-accent-hover text-on-accent text-body font-medium rounded flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>新建工作区</span>
+            </button>
+          </div>
+
+          <!-- Workspaces List / Card Container -->
+          <div class="bg-card border border-border rounded-lg divide-y divide-border">
+            
+            <!-- Row 1: platform-core (Main worktree pinned, locked) -->
+            <div class="p-3 px-4 flex items-center justify-between hover:bg-muted/40 transition">
+              <div class="flex items-start gap-3 min-w-0">
+                <div class="mt-0.5 w-7 h-7 rounded bg-muted border border-border flex items-center justify-center flex-shrink-0 text-fg-secondary">
+                  <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 mb-0.5 flex-wrap">
+                    <span class="text-emphasis font-semibold font-mono text-fg">platform-core</span>
+                    <span class="px-1.5 py-0.2 bg-info-bg text-info text-caption font-medium rounded-sm border border-info/20">主工作区</span>
+                    <span class="px-1.5 py-0.2 bg-muted text-fg-secondary text-caption font-mono rounded-sm border border-border">worktree</span>
+                    <span class="text-caption text-fg-muted font-mono flex items-center gap-1">
+                      <i data-lucide="git-branch" class="w-3 h-3 text-fg-muted"></i>
+                      <span class="text-fg font-medium">main</span>
+                    </span>
+                  </div>
+                  <div class="text-label text-fg-secondary truncate">
+                    <span>chore: 升级 tauri 到 2.4</span>
+                    <span class="mx-1.5 text-fg-muted">·</span>
+                    <span class="text-fg-muted">2 小时前</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Row 1 Actions -->
+              <div class="flex items-center gap-1 flex-shrink-0 ml-4">
+                <button title="打开目录" class="w-7 h-7 rounded flex items-center justify-center text-fg-secondary hover:text-fg hover:bg-muted transition border border-transparent hover:border-border">
+                  <i data-lucide="folder" class="w-3.5 h-3.5"></i>
+                </button>
+                <button title="打开终端" class="w-7 h-7 rounded flex items-center justify-center text-fg-secondary hover:text-fg hover:bg-muted transition border border-transparent hover:border-border">
+                  <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+                </button>
+                <button title="复制路径" class="w-7 h-7 rounded flex items-center justify-center text-fg-secondary hover:text-fg hover:bg-muted transition border border-transparent hover:border-border">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                </button>
+                <div class="w-7 h-7 flex items-center justify-center text-fg-muted/40 cursor-not-allowed">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5 opacity-30"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 2: sso-login -->
+            <div class="p-3 px-4 flex items-center justify-between hover:bg-muted/40 transition">
+              <div class="flex items-start gap-3 min-w-0">
+                <div class="mt-0.5 w-7 h-7 rounded bg-muted border border-border flex items-center justify-center flex-shrink-0 text-fg-secondary">
+                  <i data-lucide="folder-git-2" class="w-3.5 h-3.5"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 mb-0.5 flex-wrap">
+                    <span class="text-emphasis font-semibold font-mono text-fg">sso-login</span>
+                    <span class="px-1.5 py-0.2 bg-muted text-fg-secondary text-caption font-mono rounded-sm border border-border">worktree</span>
+                    <span class="text-caption text-fg-muted font-mono flex items-center gap-1">
+                      <i data-lucide="git-branch" class="w-3 h-3 text-accent"></i>
+                      <span class="text-accent font-medium">feature/login-sso</span>
+                    </span>
+                    <span class="text-caption text-fg-muted font-mono">(基线: origin/main)</span>
+                    <span class="px-1.5 py-0.2 bg-warning-bg text-warning text-caption font-medium rounded-sm border border-warning/20">未提交修改</span>
+                    <span class="px-1.5 py-0.2 bg-accent-subtle text-accent text-caption font-medium rounded-sm border border-accent/20">领先 4</span>
+                  </div>
+                  <div class="text-label text-fg-secondary truncate">
+                    <span>feat: 接入企业微信扫码登录</span>
+                    <span class="mx-1.5 text-fg-muted">·</span>
+                    <span class="text-fg-muted">25 分钟前</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Row 2 Actions -->
+              <div class="flex items-center gap-1 flex-shrink-0 ml-4">
+                <button title="打开目录" class="w-7 h-7 rounded flex items-center justify-center text-fg-secondary hover:text-fg hover:bg-muted transition border border-transparent hover:border-border">
+                  <i data-lucide="folder" class="w-3.5 h-3.5"></i>
+                </button>
+                <button title="打开终端" class="w-7 h-7 rounded flex items-center justify-center text-fg-secondary hover:text-fg hover:bg-muted transition border border-transparent hover:border-border">
+                  <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+                </button>
+                <button title="复制路径" class="w-7 h-7 rounded flex items-center justify-center text-fg-secondary hover:text-fg hover:bg-muted transition border border-transparent hover:border-border">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                </button>
+                <button title="删除" class="w-7 h-7 rounded flex items-center justify-center text-error hover:bg-error-bg transition border border-transparent hover:border-error/20">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Row 3: upload-fix (ovnfs) -->
+            <div class="p-3 px-4 flex items-center justify-between hover:bg-muted/40 transition">
+              <div class="flex items-start gap-3 min-w-0">
+                <div class="mt-0.5 w-7 h-7 rounded bg-[#F5F3FF] border border-[#DDD6FE] flex items-center justify-center flex-shrink-0 text-[#6D28D9]">
+                  <i data-lucide="box" class="w-3.5 h-3.5"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 mb-0.5 flex-wrap">
+                    <span class="text-emphasis font-semibold font-mono text-fg">upload-fix</span>
+                    <span class="px-1.5 py-0.2 bg-[#F3E8FF] text-[#7E22CE] text-caption font-mono rounded-sm border border-[#E9D5FF]">ovnfs</span>
+                    <span class="text-caption text-fg-muted font-mono flex items-center gap-1">
+                      <i data-lucide="git-branch" class="w-3 h-3 text-accent"></i>
+                      <span class="text-accent font-medium">bugfix/upload-timeout</span>
+                    </span>
+                    <span class="text-caption text-fg-muted font-mono">(基线: origin/release/2.4)</span>
+                    <span class="px-1.5 py-0.2 bg-accent-subtle text-accent text-caption font-medium rounded-sm border border-accent/20">领先 2</span>
+                    <span class="text-caption text-warning flex items-center gap-1 font-medium">
+                      <i data-lucide="alert-circle" class="w-3 h-3"></i>
+                      <span>未收回 3 个提交</span>
+                    </span>
+                  </div>
+                  <div class="text-label text-fg-secondary truncate">
+                    <span>fix: 大文件上传超时重试</span>
+                    <span class="mx-1.5 text-fg-muted">·</span>
+                    <span class="text-fg-muted">昨天 16:40</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Row 3 Actions -->
+              <div class="flex items-center gap-1.5 flex-shrink-0 ml-4">
+                <button title="打开目录" class="w-7 h-7 rounded flex items-center justify-center text-fg-secondary hover:text-fg hover:bg-muted transition border border-transparent hover:border-border">
+                  <i data-lucide="folder" class="w-3.5 h-3.5"></i>
+                </button>
+                <button title="打开终端" class="w-7 h-7 rounded flex items-center justify-center text-fg-secondary hover:text-fg hover:bg-muted transition border border-transparent hover:border-border">
+                  <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+                </button>
+                <button title="复制路径" class="w-7 h-7 rounded flex items-center justify-center text-fg-secondary hover:text-fg hover:bg-muted transition border border-transparent hover:border-border">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                </button>
+                <button title="刷新状态" class="w-7 h-7 rounded flex items-center justify-center text-fg-secondary hover:text-fg hover:bg-muted transition border border-transparent hover:border-border">
+                  <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                </button>
+                <button class="h-6 px-2 bg-accent-subtle text-accent border border-accent/30 hover:bg-accent hover:text-on-accent text-caption font-medium rounded transition">
+                  收回提交
+                </button>
+                <button title="删除" class="w-7 h-7 rounded flex items-center justify-center text-error hover:bg-error-bg transition border border-transparent hover:border-error/20">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Row 4: old-spike (invalid) -->
+            <div class="p-3 px-4 flex items-center justify-between bg-error-bg/20 hover:bg-error-bg/30 transition">
+              <div class="flex items-start gap-3 min-w-0 opacity-75">
+                <div class="mt-0.5 w-7 h-7 rounded bg-error-bg border border-error/20 flex items-center justify-center flex-shrink-0 text-error">
+                  <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 mb-0.5 flex-wrap">
+                    <span class="text-emphasis font-semibold font-mono text-fg line-through">old-spike</span>
+                    <span class="px-1.5 py-0.2 bg-muted text-fg-secondary text-caption font-mono rounded-sm border border-border">worktree</span>
+                    <span class="text-caption text-fg-muted font-mono">spike/grpc</span>
+                    <span class="px-1.5 py-0.2 bg-error-bg text-error text-caption font-medium rounded-sm border border-error/20">失效</span>
+                    <span class="text-caption text-fg-muted font-mono">目录不存在 (/Users/zhangwei/code/platform-core-ws/old-spike)</span>
+                  </div>
+                  <div class="text-label text-fg-muted">已在物理磁盘移除，需清理元数据记录</div>
+                </div>
+              </div>
+
+              <!-- Row 4 Actions -->
+              <div class="flex items-center gap-1 flex-shrink-0 ml-4">
+                <button class="w-7 h-7 rounded flex items-center justify-center text-fg-muted/40 cursor-not-allowed">
+                  <i data-lucide="folder" class="w-3.5 h-3.5 opacity-30"></i>
+                </button>
+                <button class="w-7 h-7 rounded flex items-center justify-center text-fg-muted/40 cursor-not-allowed">
+                  <i data-lucide="terminal" class="w-3.5 h-3.5 opacity-30"></i>
+                </button>
+                <button class="w-7 h-7 rounded flex items-center justify-center text-fg-muted/40 cursor-not-allowed">
+                  <i data-lucide="copy" class="w-3.5 h-3.5 opacity-30"></i>
+                </button>
+                <button title="删除失效配置" class="w-7 h-7 rounded flex items-center justify-center text-error hover:bg-error-bg transition border border-error/30">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Helper Tips Card -->
+          <div class="mt-4 p-3 bg-card border border-border rounded-lg flex items-center justify-between text-label text-fg-secondary">
+            <div class="flex items-center gap-2">
+              <i data-lucide="info" class="w-4 h-4 text-accent flex-shrink-0"></i>
+              <span><strong>小提示：</strong> 外网开发推荐基于 Git worktree 并行开发分支，开发完成后通过「回传导出」将增量提交包回传至内网。</span>
+            </div>
+            <a href="#" class="text-accent hover:underline flex items-center gap-1 text-caption font-medium">工作区文档 <i data-lucide="arrow-up-right" class="w-3 h-3"></i></a>
+          </div>
+
+        </div>
+
+        <!-- Overlaid Modal Dialog Backdrop (covers content area with rgba(0,0,0,0.4)) -->
+        <div class="absolute inset-0 bg-black/40 z-20 flex items-center justify-end p-6 pr-8 backdrop-blur-[1px]">
+          
+          <!-- Modal Dialog Box (Overlaid on the right side) -->
+          <div class="w-[480px] bg-card rounded-lg border border-border shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            
+            <!-- Dialog Header -->
+            <div class="h-12 px-5 border-b border-border flex items-center justify-between bg-card">
+              <div class="flex items-center gap-2">
+                <i data-lucide="plus-circle" class="w-4 h-4 text-accent"></i>
+                <h3 class="text-title font-semibold text-fg">新建工作区</h3>
+              </div>
+              <button class="w-6 h-6 rounded flex items-center justify-center text-fg-muted hover:text-fg hover:bg-muted transition">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- Dialog Body -->
+            <div class="p-5 space-y-4 text-body">
+              
+              <!-- Field 1: 名称 Input -->
+              <div>
+                <label class="block text-label font-medium text-fg mb-1.5">
+                  工作区名称 <span class="text-error">*</span>
+                </label>
+                <div class="relative">
+                  <input type="text" value="api-v2-docs" class="w-full h-8 px-3 text-body font-mono bg-card border border-border rounded focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent text-fg" placeholder="如 feature-auth" />
+                  <span class="absolute right-2.5 top-1.5 text-caption font-mono text-fg-muted">/api-v2-docs</span>
+                </div>
+              </div>
+
+              <!-- Field 2: 存储隔离后端 (Radio Cards) -->
+              <div>
+                <label class="block text-label font-medium text-fg mb-1.5">存储隔离后端</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <!-- Option: Git worktree (selected) -->
+                  <label class="border-2 border-accent bg-accent-subtle/50 rounded-lg p-2.5 flex items-start gap-2.5 cursor-pointer">
+                    <input type="radio" name="backend" checked class="mt-0.5 text-accent focus:ring-accent" />
+                    <div>
+                      <div class="text-emphasis font-semibold text-fg">Git worktree</div>
+                      <div class="text-caption text-fg-secondary leading-tight mt-0.5">标准 Git 原生多树机制，性能极高</div>
+                    </div>
+                  </label>
+                  
+                  <!-- Option: ovnfs (disabled) -->
+                  <label class="border border-border bg-muted/60 rounded-lg p-2.5 flex items-start gap-2.5 cursor-not-allowed opacity-70">
+                    <input type="radio" name="backend" disabled class="mt-0.5 text-fg-muted" />
+                    <div>
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-emphasis font-medium text-fg-secondary">ovnfs</span>
+                        <span class="text-[10px] px-1 bg-border text-fg-muted rounded-sm">推荐</span>
+                      </div>
+                      <div class="text-caption text-warning leading-tight mt-0.5">未检测到 ovnfs，安装后可用</div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Field 3: 分支模式 (Segmented choice) -->
+              <div>
+                <label class="block text-label font-medium text-fg mb-1.5">分支模式</label>
+                <div class="grid grid-cols-2 p-0.5 bg-muted rounded border border-border mb-3">
+                  <button type="button" class="h-7 text-label font-medium bg-card text-fg rounded shadow-sm flex items-center justify-center">新分支</button>
+                  <button type="button" class="h-7 text-label font-medium text-fg-secondary hover:text-fg rounded flex items-center justify-center">已有分支</button>
+                </div>
+
+                <!-- Sub-fields for 新分支 -->
+                <div class="space-y-3 p-3 bg-muted/30 border border-border rounded-lg">
+                  <div>
+                    <label class="block text-caption font-medium text-fg-secondary mb-1">新分支名称</label>
+                    <div class="relative">
+                      <input type="text" value="docs/api-v2" class="w-full h-8 px-3 text-body font-mono bg-card border border-border rounded focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent text-fg" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-caption font-medium text-fg-secondary mb-1">基于来源 (Base)</label>
+                    <div class="relative">
+                      <select class="w-full h-8 px-3 text-body font-mono bg-card border border-border rounded appearance-none focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent text-fg pr-8">
+                        <option selected>origin/main</option>
+                        <option>origin/release/2.4</option>
+                        <option>origin/develop</option>
+                      </select>
+                      <i data-lucide="chevron-down" class="w-4 h-4 text-fg-muted absolute right-2.5 top-2 pointer-events-none"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Dialog Footer -->
+            <div class="h-14 px-5 bg-muted/40 border-t border-border flex items-center justify-end gap-2.5">
+              <button type="button" class="h-8 px-4 border border-border bg-card hover:bg-muted text-fg text-body font-medium rounded transition">
+                取消
+              </button>
+              <button type="button" class="h-8 px-4 bg-accent hover:bg-accent-hover text-on-accent text-body font-medium rounded shadow-sm transition">
+                创建
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Collapsible Git Log Terminal Panel (~140px tall) -->
+        <section class="h-[140px] min-h-[140px] bg-log-bg border-t border-border flex flex-col z-10">
+          <!-- Log Header -->
+          <div class="h-7 bg-[#212124] border-b border-border/20 px-3 flex items-center justify-between text-caption text-log-fg select-none">
+            <div class="flex items-center gap-1.5 font-mono">
+              <i data-lucide="terminal" class="w-3.5 h-3.5 text-accent"></i>
+              <span class="font-semibold text-fg-muted">日志</span>
+              <span class="text-fg-muted/60">实时控制台输出</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <button class="text-fg-muted hover:text-log-fg flex items-center gap-1 transition">
+                <i data-lucide="trash" class="w-3 h-3"></i>
+                <span>清空</span>
+              </button>
+              <button class="text-fg-muted hover:text-log-fg transition">
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Log Content (monospace 12px) -->
+          <div class="flex-1 p-2.5 px-3 overflow-y-auto font-mono text-[12px] leading-5 space-y-0.5">
+            <div class="flex items-start gap-2">
+              <span class="text-fg-muted select-none">[14:20:28]</span>
+              <span class="text-accent font-semibold">$ git fetch --prune origin</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="text-fg-muted select-none">[14:20:29]</span>
+              <span class="text-log-fg">remote: Enumerating objects: 42, done.</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="text-fg-muted select-none">[14:20:30]</span>
+              <span class="text-warning">warning: redirecting to https://gitlab.corp.local/platform/core.git/</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="text-fg-muted select-none">[14:20:31]</span>
+              <span class="text-log-fg">From https://gitlab.corp.local/platform/core</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="text-fg-muted select-none">[14:20:31]</span>
+              <span class="text-error font-medium">error: cannot delete branch 'spike/grpc' checked out at '/Users/zhangwei/code/platform-core-ws/old-spike'</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="text-fg-muted select-none">[14:20:32]</span>
+              <span class="text-fg-muted">info: local workspace 'api-v2-docs' ready to be provisioned via git worktree add.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 28px Bottom Operation Status Bar -->
+        <footer class="h-7 min-h-[28px] bg-sidebar border-t border-border flex items-center justify-between px-3 text-caption text-fg-secondary z-10">
+          <div class="flex items-center gap-2">
+            <!-- Spinner / Status -->
+            <span class="w-2 h-2 rounded-full bg-accent inline-block"></span>
+            <span class="font-medium text-fg">空闲</span>
+            <span class="text-fg-muted">|</span>
+            <span class="text-fg-muted font-mono">就绪</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <button class="h-5 px-2 bg-card border border-border hover:bg-muted text-fg rounded-sm text-caption transition">
+              取消
+            </button>
+            <span class="text-fg-muted">|</span>
+            <span class="font-mono text-fg-muted text-[11px]">Git 2.54.0</span>
+          </div>
+        </footer>
+
+      </main>
+
+    </div>
+
+  </div>
+
+  <script>
+    // Initialize Lucide icons
+    lucide.createIcons();
+  </script>
+</body>
+</html>

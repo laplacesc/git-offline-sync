@@ -1,9 +1,8 @@
-//! 与界面无关的同步核心，可单独测试。
-
+pub mod config;
 pub mod error;
+pub mod extranet;
 pub mod git;
-pub mod manifest;
-pub mod repo;
-pub mod review;
-pub mod storage;
-pub mod sync;
+pub mod intranet;
+pub mod ovnfs;
+pub mod package;
+pub mod store;

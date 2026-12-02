@@ -54,6 +54,11 @@ jobs:
       - name: Rust tests
         working-directory: src-tauri
         run: cargo test --locked
+      - name: Generated IPC bindings are up to date
+        shell: bash
+        run: |
+          cargo test --manifest-path src-tauri/Cargo.toml --locked --lib export_bindings
+          git diff --exit-code -- src/bindings.ts
 
   build:
     needs: test
