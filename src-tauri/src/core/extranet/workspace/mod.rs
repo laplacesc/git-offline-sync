@@ -89,8 +89,14 @@ fn valid_name(name: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '_' | '-'))
 }
 
+/// 分支基准：应用记录的基准 → 指向 `origin/<分支>` 的上游 → `None`（调用方回退到主线）。
 pub fn base_of(g: &Git, dev: &Path, branch: &str) -> Option<String> {
-    repo::config_get(g, dev, &format!("branch.{branch}.{BASE_KEY}"))
+    repo::config_get(g, dev, &format!("branch.{branch}.{BASE_KEY}")).or_else(|| {
+        (repo::config_get(g, dev, &format!("branch.{branch}.remote")).as_deref() == Some("origin"))
+            .then(|| repo::config_get(g, dev, &format!("branch.{branch}.merge")))
+            .flatten()
+            .and_then(|m| m.strip_prefix("refs/heads/").map(str::to_string))
+    })
 }
 
 /// 列表项的来源。
@@ -101,7 +107,7 @@ pub enum WorkspaceKind {
     Main,
     /// 应用创建并记录的工作区。
     Recorded,
-    /// 应用外创建、源目录为开发仓库的 ovnfs checkout：只能收回和刷新。
+    /// 应用外创建的工作目录（开发仓库的 ovnfs checkout 或 git worktree）：不能在应用中删除。
     External,
 }
 
@@ -200,6 +206,28 @@ fn externals<'a>(dev: &Path, records: &[Record], list: &'a [Checkout]) -> Vec<&'
         .collect()
 }
 
+/// 外部 worktree：开发仓库登记、不是主工作树、不可清理、也不是应用记录的那个目录。
+fn external_worktrees(g: &Git, dev: &Path, records: &[Record]) -> Result<Vec<repo::Worktree>> {
+    Ok(repo::list_worktrees(g, dev)?
+        .into_iter()
+        .filter(|w| {
+            !w.main
+                && !w.bare
+                && !w.prunable
+                && !records.iter().any(|r| {
+                    r.backend == Backend::Worktree
+                        && repo::same_dir(Path::new(&r.path), Path::new(&w.path))
+                })
+        })
+        .collect())
+}
+
+fn dir_name(path: &str) -> String {
+    Path::new(path)
+        .file_name()
+        .map_or_else(|| path.to_string(), |n| n.to_string_lossy().into_owned())
+}
+
 fn fill_unharvested(g: &Git, ctx: &Ctx, s: &mut WorkspaceStatus, t: &Target) -> Result<()> {
     if let Some((n, diverged)) = ovnfs::unharvested(g, ctx.dev, t)? {
         s.unharvested = Some(n);
@@ -208,7 +236,7 @@ fn fill_unharvested(g: &Git, ctx: &Ctx, s: &mut WorkspaceStatus, t: &Target) -> 
     Ok(())
 }
 
-/// 列出主工作树、全部记录的工作区与外部 ovnfs checkout。
+/// 列出主工作树、全部记录的工作区、外部 git worktree 与外部 ovnfs checkout。
 pub fn list(g: &Git, ctx: &Ctx) -> Result<Vec<WorkspaceStatus>> {
     let checkouts = ctx.ovnfs.map(|o| o.list()).transpose()?;
     let current = repo::current_branch(g, ctx.dev);
@@ -246,6 +274,25 @@ pub fn list(g: &Git, ctx: &Ctx) -> Result<Vec<WorkspaceStatus>> {
             if r.backend == Backend::Ovnfs {
                 fill_unharvested(g, ctx, &mut s, &Target::recorded(r))?;
             }
+        }
+        out.push(s);
+    }
+    for w in external_worktrees(g, ctx.dev, &records)? {
+        let mut s = blank(
+            dir_name(&w.path),
+            WorkspaceKind::External,
+            Backend::Worktree,
+            w.path.clone(),
+        );
+        s.base = w
+            .branch
+            .as_deref()
+            .map(|b| base_of(g, ctx.dev, b).unwrap_or_else(|| ctx.mainline.to_string()));
+        s.branch = w.branch;
+        fill_dir_status(g, &mut s, ctx.mainline);
+        if s.branch.is_none() {
+            // 分离 HEAD：没有可比较的基准。
+            s.ahead = None;
         }
         out.push(s);
     }
@@ -495,13 +542,18 @@ pub fn records(g: &Git, dev: &Path) -> Result<Vec<Record>> {
     load(g, dev)
 }
 
-/// 工作区目录：记录的工作区与外部 checkout（打开目录时的允许范围）。
+/// 工作区目录：记录的工作区、外部 worktree 与外部 checkout（打开目录时的允许范围）。
 pub fn dirs(g: &Git, dev: &Path, tool: Option<&Ovnfs>) -> Result<Vec<PathBuf>> {
     if !repo::is_repo(g, dev) {
         return Ok(vec![]);
     }
     let records = load(g, dev)?;
     let mut out: Vec<PathBuf> = records.iter().map(|r| PathBuf::from(&r.path)).collect();
+    out.extend(
+        external_worktrees(g, dev, &records)?
+            .into_iter()
+            .map(|w| PathBuf::from(w.path)),
+    );
     if let Some(tool) = tool {
         let list = tool.list()?;
         out.extend(
@@ -511,6 +563,18 @@ pub fn dirs(g: &Git, dev: &Path, tool: Option<&Ovnfs>) -> Result<Vec<PathBuf>> {
         );
     }
     Ok(out)
+}
+
+/// 外部 worktree 检出的分支 → worktree 名称（回传导出显示所属工作区）。
+pub fn external_worktree_branches(
+    g: &Git,
+    dev: &Path,
+    records: &[Record],
+) -> Result<Vec<(String, String)>> {
+    Ok(external_worktrees(g, dev, records)?
+        .into_iter()
+        .filter_map(|w| w.branch.map(|b| (b, dir_name(&w.path))))
+        .collect())
 }
 
 pub use ovnfs::{unharvested, Target};

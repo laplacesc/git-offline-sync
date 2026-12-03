@@ -2,9 +2,9 @@
 
 通过 U 盘等移动介质，在内网 GitLab 与外网开发机之间传递代码。内网把 GitLab 的分支和标签打成 Git Bundle 更新包；外网导入后在工作区里开发，再把新提交打成回传包带回内网，确认后推送到 GitLab。两端无需直接联网。
 
-支持 Windows 和 macOS。当前版本：**3.0.0**。
+支持 Windows 和 macOS。当前版本：**3.2.0**。
 
-[下载安装包](https://github.com/laplacesc/git-offline-sync/releases/latest) · [本次更新](docs/releases/v3.0.0.md) · [历史版本](https://github.com/laplacesc/git-offline-sync/releases)
+[下载安装包](https://github.com/laplacesc/git-offline-sync/releases/latest) · [本次更新](docs/releases/v3.2.0.md) · [历史版本](https://github.com/laplacesc/git-offline-sync/releases)
 
 ## 安装
 
@@ -18,7 +18,7 @@
 
 macOS 未签名安装包首次打开时，可尝试右键应用选择“打开”；如果系统仍拦截，请在“系统设置 → 隐私与安全性”中检查提示。
 
-安装后在「设置 → 运行环境」确认 Git（以及外网的 ovnfs）检测成功；不在 PATH 时可以指定可执行文件路径。离线运行所需的字体、图标、样式和脚本随应用提供，不依赖在线 CDN。访问 GitLab、检查应用更新仍需要网络。
+安装后在「设置 → 运行环境」确认 Git（以及外网的 ovnfs）检测成功；不在 PATH 时可以指定可执行文件路径。「在终端中打开」使用的终端也在这里选择：系统默认、本机已安装的预设终端或自定义程序。离线运行所需的字体、图标、样式和脚本随应用提供，不依赖在线 CDN。访问 GitLab、检查应用更新仍需要网络。
 
 ## 使用
 
@@ -55,7 +55,9 @@ macOS 未签名安装包首次打开时，可尝试右键应用选择“打开�
 - **git worktree**：目录建在工作区根目录下，提交直接进入开发仓库。
 - **ovnfs**：写时复制检出，秒级创建。提交留在 ovnfs 检出里，需要点 **收回提交** 带回开发仓库后才能回传。
 
-新建工作区可以从镜像分支 `origin/<基准>` 新建分支（基准会记录下来，回传时使用），也可以使用开发仓库已有的分支。一个分支同时只能被一个工作区使用。删除工作区不会删除分支；有未提交修改或未收回提交时需要再次确认。
+新建工作区可以从镜像分支 `origin/<基准>` 新建分支（基准会记录下来，回传时使用），也可以使用开发仓库已有的分支。分支的基准依次取：应用记录的基准、跟踪的上游 `origin/<分支>`、配置的主线分支。一个分支同时只能被一个工作区使用。删除工作区不会删除分支；有未提交修改或未收回提交时需要再次确认。
+
+在应用外用 `git worktree add` 创建的工作树和 `ovnfs new` 创建的 checkout 也会列出，带「外部」标记。外部 git worktree 只能打开目录和终端，删除请使用 `git worktree remove`；外部 ovnfs checkout 还可以收回提交和刷新 `origin/*`。
 
 ### 4. 外网 → 内网
 
@@ -107,7 +109,7 @@ cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
 cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
 ```
 
-修改 Rust commands 或其类型后，`cargo test --lib export_bindings` 会重新生成 `src/bindings.ts`；CI 检查生成结果与提交一致。ovnfs 相关测试在未安装 ovnfs 时跳过。模拟 IPC 的浏览器测试不能替代 Windows/macOS 原生应用验收。
+修改 Rust commands 或其类型后，`cargo test --lib export_bindings` 会重新生成 `src/bindings.ts`；CI 检查生成结果与提交一致。ovnfs 相关测试在未安装 ovnfs 时跳过。模拟 IPC 的浏览器测试不能替代 Windows/macOS 原生应用验收。需求与已归档的变更记录在 `openspec/`：`openspec/specs/` 是当前各能力的规范，行为变更先在 `openspec/changes/` 中提出。
 
 ## 打包与发布
 
