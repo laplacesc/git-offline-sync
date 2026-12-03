@@ -126,9 +126,17 @@ fn lists_only_new_local_commits_and_allocates_sequences_across_worktrees() {
     let second = workspace(&lab, "second", B, "main");
     let initial_seq = lab.state().unwrap().back_seq;
     let files = std::fs::read_dir(&lab.ex_transfer).unwrap().count();
-    assert!(return_export::branches(&lab.g, &lab.dev, "main", None)
-        .unwrap()
-        .is_empty());
+    assert!(
+        return_export::branches(&lab.g, &lab.dev, "main", None, false)
+            .unwrap()
+            .is_empty()
+    );
+    let all = return_export::branches(&lab.g, &lab.dev, "main", None, true).unwrap();
+    assert_eq!(
+        all.iter().map(|b| b.branch.as_str()).collect::<Vec<_>>(),
+        [B, "hotfix/x", "main"]
+    );
+    assert!(all.iter().all(|b| b.commits == 0 && b.head.is_some()));
     for branches in [&[][..], &["hotfix/x", B][..]] {
         let err = export(&lab, branches).unwrap_err();
         assert!(
@@ -142,7 +150,7 @@ fn lists_only_new_local_commits_and_allocates_sequences_across_worktrees() {
     commit(&first, "fix.txt", "first fix");
     let hotfix = commit(&first, "fix.txt", "second fix");
     std::fs::write(first.join("fix.txt"), "not committed").unwrap();
-    let listed = return_export::branches(&lab.g, &lab.dev, "main", None).unwrap();
+    let listed = return_export::branches(&lab.g, &lab.dev, "main", None, false).unwrap();
     assert_eq!(listed.len(), 1);
     assert_eq!(listed[0].branch, "hotfix/x");
     assert_eq!(

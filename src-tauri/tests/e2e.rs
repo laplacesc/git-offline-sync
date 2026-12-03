@@ -156,7 +156,7 @@ fn full_offline_round_trip() {
     .unwrap();
     let ws_dir = PathBuf::from(&ws.path);
     let feature = commit(&ws_dir, "b.txt", "feature");
-    let branches = return_export::branches(&g, &dev, "main", None).unwrap();
+    let branches = return_export::branches(&g, &dev, "main", None, false).unwrap();
     assert_eq!(
         branches
             .iter()

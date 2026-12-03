@@ -408,7 +408,7 @@ pub fn fast_forward(g: &Git, work: &Path, key: &str, source: &str) -> Result<Str
         g.info(format!("已在 {path} 中把 {source} 快进到接收提交"));
         return Ok(path);
     }
-    let old = repo::rev_parse(g, work, &target).ok();
+    let old = repo::resolve(g, work, &target);
     if let Some(old) = &old {
         if !repo::is_ancestor(g, work, old, &item.oid)? {
             return conflict(format!(

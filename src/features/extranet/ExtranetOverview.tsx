@@ -7,7 +7,7 @@ import { errorText, formatAgo, formatSize, formatTime, kindLabel, shortSeries } 
 import { keys } from "@/app/config";
 import { useBlocked } from "@/app/nav";
 import { run, toast } from "@/app/runtime";
-import { kindTone, PathLine, revealPath, Stat } from "../shared";
+import { kindTone, openTerminal, PathLine, revealPath, Stat } from "../shared";
 import { confirmText, ImportDialog } from "./ImportDialog";
 
 const verdictBadge: Record<Verdict["verdict"], { label: string; tone: Tone }> = {
@@ -73,7 +73,7 @@ export function ExtranetOverview({ project }: { project: Project & { side: Extra
       <Card>
         <CardHeader icon={<ListOrdered />} title="导入队列" actions={<Badge>{pending.length} 个待处理</Badge>} />
         {queue.length ? (
-          <QueueTable items={queue} blocked={blocked} onImport={setImporting} />
+          <QueueTable projectId={project.id} items={queue} blocked={blocked} onImport={setImporting} />
         ) : (
           <p className="px-4 py-6 text-center text-body text-fg-muted">
             传输目录中没有本项目的更新包。把内网导出的 <Mono>.bundle</Mono> 与清单拷贝到传输目录即可。
@@ -98,7 +98,7 @@ export function ExtranetOverview({ project }: { project: Project & { side: Extra
             ) : (
               <Empty icon={<Database />} title="镜像尚未建立">导入第一个全量包时自动建立。</Empty>
             )}
-            <PathLine label="镜像目录" path={project.mirrorDir} />
+            <PathLine projectId={project.id} label="镜像目录" path={project.mirrorDir} />
           </div>
         </Card>
 
@@ -122,7 +122,7 @@ export function ExtranetOverview({ project }: { project: Project & { side: Extra
             ) : !dev?.problem ? (
               <p className="text-body text-fg-secondary">{mirror?.ready ? "开发仓库还不存在，同步时会从镜像克隆。" : "导入第一个包后自动从镜像克隆。"}</p>
             ) : null}
-            <PathLine label="仓库路径" path={project.side.devRepo} />
+            <PathLine projectId={project.id} label="仓库路径" path={project.side.devRepo} />
             <div className="flex gap-2">
               <Tooltip content={blocked ?? (mirror?.ready ? null : "镜像尚未建立")}>
                 <span>
@@ -133,7 +133,7 @@ export function ExtranetOverview({ project }: { project: Project & { side: Extra
                 </span>
               </Tooltip>
               {dev?.ready ? (
-                <Button variant="ghost" onClick={() => void commands.openTerminal(project.side.devRepo).catch((e) => toast("error", "无法打开终端", errorText(e)))}>
+                <Button variant="ghost" onClick={() => openTerminal(project.id, project.side.devRepo)}>
                   在终端打开
                 </Button>
               ) : null}
@@ -147,7 +147,7 @@ export function ExtranetOverview({ project }: { project: Project & { side: Extra
   );
 }
 
-function QueueTable({ items, blocked, onImport }: { items: QueueItem[]; blocked: string | null; onImport: (file: string) => void }) {
+function QueueTable({ projectId, items, blocked, onImport }: { projectId: string; items: QueueItem[]; blocked: string | null; onImport: (file: string) => void }) {
   return (
     <Table>
       <thead>
@@ -172,13 +172,13 @@ function QueueTable({ items, blocked, onImport }: { items: QueueItem[]; blocked:
                 <Badge tone={badge.tone}>{badge.label}</Badge>
               </Td>
               <Td>
-                <button type="button" className="max-w-full truncate font-mono hover:text-accent hover:underline" onClick={() => revealPath(pkg.path, true)}>
+                <button type="button" className="max-w-full truncate font-mono hover:text-accent hover:underline" onClick={() => revealPath(projectId, pkg.path, true)}>
                   {pkg.file}
                 </button>
               </Td>
               <Td className="font-mono">{m ? `#${m.seq}` : "—"}</Td>
               <Td>{m ? <Badge tone={kindTone[m.kind]}>{kindLabel[m.kind]}</Badge> : null}</Td>
-              <Td className="text-right font-mono">{formatSize(pkg.size)}</Td>
+              <Td className="whitespace-nowrap text-right font-mono">{formatSize(pkg.size)}</Td>
               <Td className="text-fg-secondary">{verdictNote(verdict, pkg.problem)}</Td>
               <Td className="text-right">
                 {canImport ? (

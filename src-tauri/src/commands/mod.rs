@@ -17,8 +17,11 @@ use crate::core::config::{
     self, AppConfig, ExtranetSide, IntranetSide, LoadedConfig, Project, Side,
 };
 use crate::core::error::{AppError, ErrorKind, SyncError};
+use crate::core::extranet::workspace as ws;
 use crate::core::git::{Git, LogEvent, LogKind, OperationGuard, OperationRegistry};
 use crate::core::ovnfs::{self, Ovnfs, OvnfsStatus};
+use crate::core::paths;
+use crate::core::terminal::{self, TerminalOptions};
 
 pub const MIN_GIT: (u32, u32) = (2, 36);
 
@@ -278,41 +281,61 @@ pub fn cancel_operation(app: AppHandle, id: u32) -> bool {
     state(&app).operations.cancel(u64::from(id))
 }
 
-/// 在终端中打开目录。
+/// 校验路径属于项目：项目配置的目录，外网项目另含工作区目录（含外部 ovnfs checkout）。
+async fn project_path(app: &AppHandle, project_id: &str, path: String) -> CmdResult<PathBuf> {
+    let p = project(app, project_id)?;
+    let handle = app.clone();
+    query(app.clone(), move |g| {
+        let mut roots = paths::project_roots(&p);
+        if let Side::Extranet(s) = &p.side {
+            let tool = ovnfs(&handle, false).1;
+            roots.extend(ws::dirs(g, Path::new(&s.dev_repo), tool.as_ref())?);
+        }
+        paths::check(Path::new(&path), &roots)
+    })
+    .await
+}
+
+/// 在文件管理器中打开目录，或定位文件（`reveal`）。
 #[tauri::command]
 #[specta::specta]
-pub fn open_terminal(path: String) -> CmdResult<()> {
-    let dir = PathBuf::from(&path);
-    if !dir.is_dir() {
-        return Err(SyncError::Invalid(format!("目录不存在：{path}")).into());
-    }
-    #[cfg(target_os = "macos")]
-    let spawned = std::process::Command::new("open")
-        .args(["-a", "Terminal"])
-        .arg(&dir)
-        .spawn();
-    #[cfg(windows)]
-    let spawned = {
-        use std::os::windows::process::CommandExt;
-        std::process::Command::new("wt")
-            .arg("-d")
-            .arg(&dir)
-            .spawn()
-            .or_else(|_| {
-                std::process::Command::new("cmd")
-                    .args(["/c", "start", "cmd", "/k"])
-                    .current_dir(&dir)
-                    .creation_flags(0x0800_0000)
-                    .spawn()
-            })
+pub async fn open_path(
+    app: AppHandle,
+    project_id: String,
+    path: String,
+    reveal: bool,
+) -> CmdResult<()> {
+    let real = project_path(&app, &project_id, path).await?;
+    let opened = if reveal {
+        tauri_plugin_opener::reveal_item_in_dir(&real)
+    } else {
+        tauri_plugin_opener::open_path(&real, None::<&str>)
     };
-    #[cfg(not(any(target_os = "macos", windows)))]
-    let spawned = std::process::Command::new("x-terminal-emulator")
-        .current_dir(&dir)
-        .spawn();
-    spawned
-        .map(drop)
-        .map_err(|e| internal(format!("无法打开终端：{e}")))
+    opened.map_err(|e| internal(format!("无法在文件管理器中打开 {}：{e}", real.display())))
+}
+
+/// 在所选终端中打开目录。
+#[tauri::command]
+#[specta::specta]
+pub async fn open_terminal(app: AppHandle, project_id: String, path: String) -> CmdResult<()> {
+    let real = project_path(&app, &project_id, path).await?;
+    if !real.is_dir() {
+        return Err(SyncError::Invalid(format!("不是目录：{}", real.display())).into());
+    }
+    let choice = lock(&state(&app).config).terminal.clone();
+    tauri::async_runtime::spawn_blocking(move || terminal::open(&choice, &real))
+        .await
+        .map_err(|e| internal(format!("后台任务失败：{e}")))?
+        .map_err(AppError::from)
+}
+
+/// 终端选项：系统默认对应的终端与本平台预设的安装情况。
+#[tauri::command]
+#[specta::specta]
+pub async fn terminal_options() -> CmdResult<TerminalOptions> {
+    tauri::async_runtime::spawn_blocking(terminal::options)
+        .await
+        .map_err(|e| internal(format!("后台任务失败：{e}")))
 }
 
 pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
@@ -323,7 +346,9 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
             environment,
             active_operation,
             cancel_operation,
+            open_path,
             open_terminal,
+            terminal_options,
             intranet::intranet_overview,
             intranet::create_mirror,
             intranet::fetch_mirror,

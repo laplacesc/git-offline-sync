@@ -5,4 +5,6 @@ pub mod git;
 pub mod intranet;
 pub mod ovnfs;
 pub mod package;
+pub mod paths;
 pub mod store;
+pub mod terminal;

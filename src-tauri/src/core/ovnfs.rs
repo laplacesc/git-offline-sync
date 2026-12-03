@@ -30,6 +30,9 @@ pub struct Checkout {
     pub path: String,
     #[serde(default)]
     pub source: String,
+    /// 源目录是 Git 仓库（checkout 内有独立的引用副本）。
+    #[serde(default)]
+    pub git: bool,
     #[serde(default)]
     pub dirty: bool,
 }

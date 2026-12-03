@@ -4,7 +4,7 @@ import type { AppConfig, Project } from "@/bindings";
 import { Badge } from "@/ui";
 import { cn } from "@/lib/cn";
 import { hasUpdate, updateState } from "@/features/update/updater";
-import { page, type Page } from "./nav";
+import { creatingProject, page, type Page } from "./nav";
 import { run } from "./runtime";
 import { saveConfig } from "./config";
 
@@ -29,7 +29,11 @@ export function Sidebar({ config, project, onNewProject }: { config: AppConfig; 
 
   const switchTo = (id: string) => {
     if (id === project?.id) return;
-    void run("切换项目", () => saveConfig({ ...config, activeProject: id })).then(() => page.set("overview"));
+    void run("切换项目", async () => {
+      await saveConfig({ ...config, activeProject: id });
+      creatingProject.set(null);
+      page.set("overview");
+    });
   };
 
   return (
@@ -50,7 +54,7 @@ export function Sidebar({ config, project, onNewProject }: { config: AppConfig; 
                   <p className="truncate font-mono text-caption text-fg-muted">{project.packageName}</p>
                 </>
               ) : (
-                <p className="text-body text-fg-secondary">还没有项目</p>
+                <p className="text-body text-fg-secondary">未创建项目</p>
               )}
             </div>
             <ChevronsUpDown className="size-4 shrink-0 text-fg-muted" aria-hidden />
