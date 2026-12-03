@@ -83,3 +83,32 @@ describe("工作区页：外部 ovnfs checkout", () => {
     await waitFor(() => expect(toasts.get().some((t) => t.detail?.includes("Otty"))).toBe(true));
   });
 });
+
+describe("工作区页：外部 git worktree", () => {
+  beforeEach(resetApp);
+
+  it("显示同名工作树，允许打开但不提供写操作", async () => {
+    const worktree = status({ name: "wt-1", kind: "external", backend: "worktree", path: "/outside/wt-1" });
+    const calls = setup({
+      list_workspaces: () => [...list, worktree],
+      open_path: () => null,
+      open_terminal: () => null,
+    });
+    const user = userEvent.setup();
+    renderUI(<Workspaces projectId="p2" root="/ws" />);
+
+    const row = (await screen.findByText(worktree.path)).closest("li")!;
+    expect(within(row).getByText("外部")).toBeTruthy();
+    expect(within(row).getByText("未检出分支")).toBeTruthy();
+    expect(within(row).queryByRole("button", { name: "收回提交" })).toBeNull();
+    await user.click(within(row).getByRole("button", { name: "更多操作" }));
+    expect(await screen.findByRole("menuitem", { name: /复制路径/ })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: /删除工作区|更新 origin/ })).toBeNull();
+    await user.keyboard("{Escape}");
+
+    await user.click(within(row).getByRole("button", { name: "打开目录" }));
+    await user.click(within(row).getByRole("button", { name: "在终端打开" }));
+    expect(calls.open_path).toEqual([{ projectId: "p2", path: worktree.path, reveal: false }]);
+    expect(calls.open_terminal).toEqual([{ projectId: "p2", path: worktree.path }]);
+  });
+});

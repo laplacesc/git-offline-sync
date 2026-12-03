@@ -739,7 +739,7 @@ export type WorkspaceKind =
 "main" | 
 /**  应用创建并记录的工作区。 */
 "recorded" | 
-/**  应用外创建、源目录为开发仓库的 ovnfs checkout：只能收回和刷新。 */
+/**  应用外创建的工作目录（开发仓库的 ovnfs checkout 或 git worktree）：不能在应用中删除。 */
 "external";
 
 /**  工作区命令的操作对象：记录的工作区按名称，外部 checkout 按 ovnfs ID。 */
