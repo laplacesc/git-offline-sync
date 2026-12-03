@@ -138,13 +138,17 @@ pub async fn sync_dev_repo(app: AppHandle, project_id: String) -> CmdResult<DevR
 
 #[tauri::command]
 #[specta::specta]
-pub async fn return_branches(app: AppHandle, project_id: String) -> CmdResult<Vec<ReturnBranch>> {
+pub async fn return_branches(
+    app: AppHandle,
+    project_id: String,
+    all: bool,
+) -> CmdResult<Vec<ReturnBranch>> {
     let p = project(&app, &project_id)?;
     let dev = PathBuf::from(&extranet_side(&p)?.dev_repo);
     let handle = app.clone();
     query(app, move |g| {
         let tool = ovnfs(&handle, false).1;
-        return_export::branches(g, &dev, &p.mainline, tool.as_ref())
+        return_export::branches(g, &dev, &p.mainline, tool.as_ref(), all)
     })
     .await
 }

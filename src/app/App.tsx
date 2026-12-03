@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, GitFork, Network, RefreshCw } from "lucide-react";
 import type { ExtranetSide, IntranetSide, LoadedConfig, Project } from "@/bindings";
-import { Button, Notice } from "@/ui";
+import { Button, Card, CardHeader, Notice, PageHeader } from "@/ui";
 import { errorText } from "@/lib/format";
 import { ExtranetOverview } from "@/features/extranet/ExtranetOverview";
 import { IntranetOverview } from "@/features/intranet/IntranetOverview";
@@ -25,21 +25,55 @@ const isExtranet = (p: Project): p is Extranet => p.side.role === "extranet";
 
 /** 当前角色可用的页面；切换角色后不可用的页面回到概览。 */
 function resolvePage(p: Project | undefined, current: Page): Page {
-  if (!p) return "settings";
+  if (!p) return current === "settings" ? "settings" : "overview";
   const allowed: Page[] = isIntranet(p) ? ["overview", "returns", "settings"] : ["overview", "workspaces", "returnExport", "settings"];
   return allowed.includes(current) ? current : "overview";
+}
+
+function Welcome({ legacyDetected }: { legacyDetected: boolean }) {
+  const create = (role: Project["side"]["role"]) => {
+    creatingProject.set(role);
+    page.set("settings");
+  };
+  return (
+    <div className="space-y-4">
+      <PageHeader title="欢迎使用 Git 离线同步" subtitle="按这台电脑的用途创建第一个项目。" />
+      {legacyDetected ? (
+        <Notice tone="info" title="从 v2 升级">
+          v3 不读取 v2 的配置和同步记录。请重新创建项目，并从全量包开始。
+        </Notice>
+      ) : null}
+      <div className="grid grid-cols-2 gap-4">
+        <Card>
+          <CardHeader icon={<Network />} title="内网端" />
+          <div className="space-y-4 p-4">
+            <p className="text-fg-secondary">这台电脑能访问内网 GitLab：拉取镜像、导出更新包、接收回传并推送。</p>
+            <Button variant="primary" onClick={() => create("intranet")}>创建内网项目</Button>
+          </div>
+        </Card>
+        <Card>
+          <CardHeader icon={<GitFork />} title="外网端" />
+          <div className="space-y-4 p-4">
+            <p className="text-fg-secondary">这台电脑用于开发：导入更新包、管理工作区、导出回传包。</p>
+            <Button variant="primary" onClick={() => create("extranet")}>创建外网项目</Button>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
 }
 
 function Content({ loaded }: { loaded: LoadedConfig }) {
   const project = activeProject(loaded.config);
   const current = resolvePage(project, page.use());
-  if (current === "settings" || !project) return <SettingsPage config={loaded.config} legacyDetected={loaded.legacyDetected} />;
+  if (current === "settings") return <SettingsPage config={loaded.config} />;
+  if (!project) return <Welcome legacyDetected={loaded.legacyDetected} />;
   if (isIntranet(project)) {
     return current === "returns" ? <IntranetReturns projectId={project.id} workDir={project.side.workDir} /> : <IntranetOverview project={project} />;
   }
   if (isExtranet(project)) {
     if (current === "workspaces") return <Workspaces projectId={project.id} root={project.side.workspaceRoot} />;
-    if (current === "returnExport") return <ReturnExport project={project} />;
+    if (current === "returnExport") return <ReturnExport key={project.id} project={project} />;
     return <ExtranetOverview project={project} />;
   }
   return null;
@@ -51,10 +85,14 @@ function GitMissing() {
   return (
     <Notice tone="error" icon={<CircleAlert />} title="未找到 Git" className="mb-4">
       <span className="flex items-center justify-between gap-4">
-        <span>{env.data.git.problem ?? "所有同步操作已停用。安装 Git 2.36 及以上版本，或在设置中指定 Git 路径。"}</span>
-        <Button size="sm" onClick={() => page.set("settings")}>
-          打开设置
-        </Button>
+        <span>{env.data.git.problem ?? "系统 PATH 中没有 Git，请在设置中指定 Git 路径。"} 所有同步操作已禁用。</span>
+        <span className="flex shrink-0 gap-2">
+          <Button size="sm" loading={env.isFetching} onClick={() => void env.refetch()}>
+            <RefreshCw />
+            重新检测
+          </Button>
+          <Button size="sm" onClick={() => page.set("settings")}>打开设置</Button>
+        </span>
       </span>
     </Notice>
   );
@@ -87,7 +125,7 @@ export function App() {
 
   const project = activeProject(q.data.config);
   const newProject = () => {
-    creatingProject.set(true);
+    creatingProject.set("extranet");
     page.set("settings");
   };
 

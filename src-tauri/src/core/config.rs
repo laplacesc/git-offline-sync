@@ -8,6 +8,7 @@ use specta::Type;
 use super::error::{invalid, Result};
 use super::package::{valid_branch, valid_project};
 use super::store;
+use super::terminal::{self, Terminal};
 
 pub const FILE: &str = "config.v3.json";
 /// v2 配置文件名：只用于提示，不读取。
@@ -71,6 +72,9 @@ pub struct AppConfig {
     pub git_path: Option<String>,
     pub ovnfs_path: Option<String>,
     pub theme: Theme,
+    /// “在终端中打开”使用的终端；系统默认时不写入文件。
+    #[serde(default, skip_serializing_if = "Terminal::is_system")]
+    pub terminal: Terminal,
 }
 
 #[derive(Debug, Clone, Serialize, Type)]
@@ -189,6 +193,7 @@ pub fn validate(config: &AppConfig) -> Result<()> {
     if let Some(active) = &config.active_project {
         project(config, active)?;
     }
+    terminal::validate(&config.terminal)?;
     Ok(())
 }
 
@@ -255,5 +260,42 @@ mod tests {
         let loaded = load(dir.path()).unwrap();
         assert!(!loaded.legacy_detected);
         assert_eq!(loaded.config, config);
+    }
+
+    #[test]
+    fn terminal_defaults_to_system_and_is_validated() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE);
+        std::fs::write(&path, r#"{"projects":[],"activeProject":null,"gitPath":null,"ovnfsPath":null,"theme":"system"}"#).unwrap();
+        let loaded = load(dir.path()).unwrap();
+        assert_eq!(loaded.config.terminal, Terminal::System);
+
+        save(dir.path(), &loaded.config).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(!text.contains("terminal"), "{text}");
+
+        let bad = AppConfig {
+            terminal: Terminal::Preset { id: "nope".into() },
+            ..Default::default()
+        };
+        assert!(save(dir.path(), &bad).is_err());
+        let relative = AppConfig {
+            terminal: Terminal::Custom {
+                path: "bin/term".into(),
+                args: vec![],
+            },
+            ..Default::default()
+        };
+        assert!(save(dir.path(), &relative).is_err());
+
+        let custom = AppConfig {
+            terminal: Terminal::Custom {
+                path: std::env::current_exe().unwrap().display().to_string(),
+                args: vec!["{dir}".into()],
+            },
+            ..Default::default()
+        };
+        save(dir.path(), &custom).unwrap();
+        assert_eq!(load(dir.path()).unwrap().config, custom);
     }
 }

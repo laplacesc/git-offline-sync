@@ -8,7 +8,7 @@ use super::{extranet_side, mutate, ovnfs, project, query, CmdResult};
 use crate::core::config::Project;
 use crate::core::error::Result;
 use crate::core::extranet::workspace::{
-    self, CreateWorkspace, Ctx, HarvestOutcome, WorkspaceStatus,
+    self, CreateWorkspace, Ctx, HarvestOutcome, WorkspaceRef, WorkspaceStatus,
 };
 use crate::core::git::Git;
 use crate::core::ovnfs::Ovnfs;
@@ -101,9 +101,13 @@ pub async fn create_workspace(
 
 #[tauri::command]
 #[specta::specta]
-pub async fn refresh_workspace(app: AppHandle, project_id: String, name: String) -> CmdResult<()> {
+pub async fn refresh_workspace(
+    app: AppHandle,
+    project_id: String,
+    target: WorkspaceRef,
+) -> CmdResult<()> {
     run(app, project_id, Some("刷新工作区"), move |g, ctx| {
-        workspace::refresh(g, ctx, &name)
+        workspace::refresh(g, ctx, &target)
     })
     .await
 }
@@ -113,10 +117,11 @@ pub async fn refresh_workspace(app: AppHandle, project_id: String, name: String)
 pub async fn harvest_workspace(
     app: AppHandle,
     project_id: String,
-    name: String,
+    target: WorkspaceRef,
+    expected_branch: Option<String>,
 ) -> CmdResult<HarvestOutcome> {
     run(app, project_id, Some("收回提交"), move |g, ctx| {
-        workspace::harvest(g, ctx, &name)
+        workspace::harvest(g, ctx, &target, expected_branch.as_deref())
     })
     .await
 }
@@ -126,11 +131,11 @@ pub async fn harvest_workspace(
 pub async fn remove_workspace(
     app: AppHandle,
     project_id: String,
-    name: String,
+    target: WorkspaceRef,
     confirmed: bool,
 ) -> CmdResult<()> {
     run(app, project_id, Some("删除工作区"), move |g, ctx| {
-        workspace::remove(g, ctx, &name, confirmed)
+        workspace::remove(g, ctx, &target, confirmed)
     })
     .await
 }

@@ -95,7 +95,7 @@ export function IntranetOverview({ project }: { project: Project & { side: Intra
                 <Stat label="上次从 GitLab 拉取" value={mirror.fetchedAt ? `${formatTime(mirror.fetchedAt)}（${formatAgo(mirror.fetchedAt)}）` : "—"} mono />
                 <Stat label="分支 / 标签" value={`${mirror.branches} / ${mirror.tags}`} mono />
               </div>
-              <PathLine label="镜像目录" path={project.mirrorDir} />
+              <PathLine projectId={project.id} label="镜像目录" path={project.mirrorDir} />
             </div>
           </Card>
           <Card>
@@ -120,7 +120,7 @@ export function IntranetOverview({ project }: { project: Project & { side: Intra
                 <Checkbox checked={forceFull} onCheckedChange={(v) => setForceFull(v === true)} />
                 强制导出全量包
               </label>
-              <PathLine label="传输目录" path={project.transferDir} />
+              <PathLine projectId={project.id} label="传输目录" path={project.transferDir} />
             </div>
           </Card>
         </div>
@@ -128,7 +128,7 @@ export function IntranetOverview({ project }: { project: Project & { side: Intra
 
       <Card>
         <CardHeader icon={<GitBranch />} title="已导出的更新包" actions={<Badge>{q.data?.exports.length ?? 0}</Badge>} />
-        <PackageTable entries={q.data?.exports ?? []} empty="传输目录中还没有本项目的更新包" />
+        <PackageTable projectId={project.id} entries={q.data?.exports ?? []} empty="传输目录中还没有本项目的更新包" />
       </Card>
     </div>
   );

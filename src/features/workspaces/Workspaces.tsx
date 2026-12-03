@@ -2,13 +2,13 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownToLine, CircleAlert, Copy, FolderOpen, GitBranch, Layers, MoreHorizontal, Plus, RefreshCw, SquareTerminal, Trash2 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
-import { commands, type WorkspaceStatus } from "@/bindings";
+import { commands, type WorkspaceRef, type WorkspaceStatus } from "@/bindings";
 import { Badge, Button, Card, Empty, Mono, Notice, PageHeader, Tooltip } from "@/ui";
 import { errorText, shortSha } from "@/lib/format";
 import { keys, useEnvironment } from "@/app/config";
 import { useBlocked } from "@/app/nav";
 import { run, toast } from "@/app/runtime";
-import { revealPath } from "../shared";
+import { openTerminal, revealPath } from "../shared";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 
 export function Workspaces({ projectId, root }: { projectId: string; root: string }) {
@@ -23,7 +23,7 @@ export function Workspaces({ projectId, root }: { projectId: string; root: strin
       <PageHeader
         title="工作区"
         tag="EXTRANET"
-        subtitle="在开发仓库上为每个分支开独立目录；提交后在「回传导出」中带回内网"
+        subtitle={<span className="break-all">工作区根目录 <Mono>{root}</Mono></span>}
         actions={
           <Tooltip content={blocked}>
             <span>
@@ -51,7 +51,7 @@ export function Workspaces({ projectId, root }: { projectId: string; root: strin
       ) : null}
 
       <ul className="space-y-2" aria-label="工作区">
-        {q.data?.map((w) => <WorkspaceRow key={w.main ? "(main)" : w.name} w={w} projectId={projectId} blocked={blocked} />)}
+        {q.data?.map((w) => <WorkspaceRow key={`${w.kind}:${w.checkoutId ?? w.name}`} w={w} projectId={projectId} blocked={blocked} />)}
       </ul>
 
       {creating ? <NewWorkspaceDialog projectId={projectId} ovnfs={!!ovnfs?.available} onClose={() => setCreating(false)} /> : null}
@@ -59,14 +59,22 @@ export function Workspaces({ projectId, root }: { projectId: string; root: strin
   );
 }
 
+/** 命令中引用工作区：应用记录的按名称，外部 checkout 按 checkout ID。 */
+function workspaceRef(w: WorkspaceStatus): WorkspaceRef {
+  return w.kind === "external" && w.checkoutId ? { kind: "external", checkoutId: w.checkoutId } : { kind: "recorded", name: w.name };
+}
+
 function WorkspaceRow({ w, projectId, blocked }: { w: WorkspaceStatus; projectId: string; blocked: string | null }) {
   const branch = w.currentBranch ?? w.branch;
-  const switched = !w.main && w.branch && w.currentBranch && w.currentBranch !== w.branch;
+  const main = w.kind === "main";
+  const external = w.kind === "external";
+  const switched = w.kind === "recorded" && w.branch && w.currentBranch && w.currentBranch !== w.branch;
   const unharvested = w.unharvested ?? 0;
+  const harvestable = w.backend === "ovnfs" && !main;
 
   const harvest = () =>
     run("收回提交", async () => {
-      const r = await commands.harvestWorkspace(projectId, w.name);
+      const r = await commands.harvestWorkspace(projectId, workspaceRef(w), null);
       toast("success", r.commits ? `已收回 ${r.commits} 个提交到开发仓库的 ${r.branch}` : `分支 ${r.branch} 已是最新`);
       if (r.uncommitted) toast("warning", `工作区还有 ${r.uncommitted} 个未提交的修改，未包含在收回中`);
     });
@@ -79,20 +87,26 @@ function WorkspaceRow({ w, projectId, blocked }: { w: WorkspaceStatus; projectId
     );
     if (!ok) return;
     await run("删除工作区", async () => {
-      await commands.removeWorkspace(projectId, w.name, risky);
+      await commands.removeWorkspace(projectId, workspaceRef(w), risky);
       toast("success", `已删除工作区 ${w.name}`);
     });
   };
 
   const copy = () => void navigator.clipboard.writeText(w.path).then(() => toast("success", "已复制路径"), (e) => toast("error", "无法复制", errorText(e)));
-  const terminal = () => void commands.openTerminal(w.path).catch((e) => toast("error", "无法打开终端", errorText(e)));
 
   return (
     <li className="flex items-center gap-4 rounded-lg border border-border bg-card px-4 py-3">
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-emphasis font-semibold">{w.main ? "主工作树" : w.name}</span>
-          <Badge tone={w.backend === "ovnfs" ? "info" : "neutral"}>{w.main ? "开发仓库" : w.backend === "ovnfs" ? "ovnfs" : "worktree"}</Badge>
+          <span className="text-emphasis font-semibold">{main ? "主工作树" : w.name}</span>
+          <Badge tone={w.backend === "ovnfs" ? "info" : "neutral"}>{main ? "开发仓库" : w.backend === "ovnfs" ? "ovnfs" : "worktree"}</Badge>
+          {external ? (
+            <Tooltip content="在应用外创建的 ovnfs checkout：可以收回和刷新，删除请使用 ovnfs">
+              <span>
+                <Badge tone="neutral">外部</Badge>
+              </span>
+            </Tooltip>
+          ) : null}
           {w.stale ? <Badge tone="error">失效</Badge> : null}
           {unharvested ? <Badge tone="warning">{unharvested} 个提交未收回</Badge> : null}
           {w.diverged ? <Badge tone="error">与开发仓库分叉</Badge> : null}
@@ -124,7 +138,7 @@ function WorkspaceRow({ w, projectId, blocked }: { w: WorkspaceStatus; projectId
         </Button>
       ) : (
         <div className="flex items-center gap-1.5">
-          {w.backend === "ovnfs" && !w.main ? (
+          {harvestable ? (
             <Tooltip content={blocked ?? "把工作区的新提交带回开发仓库（回传导出需要）"}>
               <span>
                 <Button size="sm" variant={unharvested ? "primary" : "secondary"} disabled={!!blocked || !unharvested || w.diverged} onClick={harvest}>
@@ -135,12 +149,12 @@ function WorkspaceRow({ w, projectId, blocked }: { w: WorkspaceStatus; projectId
             </Tooltip>
           ) : null}
           <Tooltip content="在文件管理器中打开">
-            <Button size="icon" variant="ghost" aria-label="打开目录" onClick={() => revealPath(w.path)}>
+            <Button size="icon" variant="ghost" aria-label="打开目录" onClick={() => revealPath(projectId, w.path)}>
               <FolderOpen />
             </Button>
           </Tooltip>
           <Tooltip content="在终端打开">
-            <Button size="icon" variant="ghost" aria-label="在终端打开" onClick={terminal}>
+            <Button size="icon" variant="ghost" aria-label="在终端打开" onClick={() => openTerminal(projectId, w.path)}>
               <SquareTerminal />
             </Button>
           </Tooltip>
@@ -153,12 +167,12 @@ function WorkspaceRow({ w, projectId, blocked }: { w: WorkspaceStatus; projectId
             <DropdownMenu.Portal>
               <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-44 rounded-lg border border-border bg-card p-1 text-body shadow-lg">
                 <MenuItem onSelect={copy} icon={<Copy />}>复制路径</MenuItem>
-                {w.backend === "ovnfs" && !w.main ? (
-                  <MenuItem disabled={!!blocked} onSelect={() => run("刷新工作区", () => commands.refreshWorkspace(projectId, w.name))} icon={<RefreshCw />}>
+                {harvestable ? (
+                  <MenuItem disabled={!!blocked} onSelect={() => run("刷新工作区", () => commands.refreshWorkspace(projectId, workspaceRef(w)))} icon={<RefreshCw />}>
                     更新 origin/* 引用
                   </MenuItem>
                 ) : null}
-                {!w.main ? (
+                {w.kind === "recorded" ? (
                   <MenuItem disabled={!!blocked} onSelect={remove} icon={<Trash2 />} danger>
                     删除工作区
                   </MenuItem>

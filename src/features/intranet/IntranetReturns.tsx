@@ -118,7 +118,7 @@ export function IntranetReturns({ projectId, workDir }: { projectId: string; wor
         </div>
       ) : null}
 
-      <PathLine label="工作仓库" path={workDir} />
+      <PathLine projectId={projectId} label="工作仓库" path={workDir} />
       {plan ? <PushDialog projectId={projectId} plan={plan} onClose={() => setPlan(null)} /> : null}
     </div>
   );
@@ -185,22 +185,24 @@ function ReturnDetail({
 
         {receipt ? (
           <>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>原分支名</Th>
-                  <Th>接收分支</Th>
-                  <Th className="w-16 text-right">提交数</Th>
-                  <Th className="w-20">状态</Th>
-                  <Th className="w-56 text-right">操作</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {receipt.items.map((i) => (
-                  <ItemRow key={i.source} item={i} receiptKey={receipt.key} projectId={projectId} blocked={blocked} onPush={onPush} />
-                ))}
-              </tbody>
-            </Table>
+            <div role="region" aria-label="接收分支" tabIndex={0} className="overflow-x-auto">
+              <Table className="whitespace-nowrap">
+                <thead>
+                  <tr>
+                    <Th>原分支名</Th>
+                    <Th>接收分支</Th>
+                    <Th className="w-16 text-right">提交数</Th>
+                    <Th className="w-20">状态</Th>
+                    <Th className="text-right">操作</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {receipt.items.map((i) => (
+                    <ItemRow key={i.source} item={i} receiptKey={receipt.key} projectId={projectId} blocked={blocked} onPush={onPush} />
+                  ))}
+                </tbody>
+              </Table>
+            </div>
             <div className="flex items-center justify-between border-t border-border pt-3">
               <p className="text-label text-fg-muted">清理只删除 review/ 接收分支，保留接收记录与本地分支。</p>
               <Button variant="ghost" disabled={!!blocked || !reviewLeft} onClick={() => cleanup(receipt.key)}>
@@ -210,24 +212,26 @@ function ReturnDetail({
             </div>
           </>
         ) : manifest ? (
-          <Table>
-            <thead>
-              <tr>
-                <Th>分支</Th>
-                <Th>基于</Th>
-                <Th className="w-28">提交</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {manifest.refs.map((r) => (
-                <tr key={r.name}>
-                  <Td className="font-mono">{r.name.replace(/^refs\/heads\//, "")}</Td>
-                  <Td className="font-mono text-fg-secondary">{r.base ?? manifest.mainline}</Td>
-                  <Td className="font-mono text-accent">{r.oid.slice(0, 8)}</Td>
+          <div role="region" aria-label="回传包中的分支" tabIndex={0} className="overflow-x-auto">
+            <Table>
+              <thead>
+                <tr>
+                  <Th>分支</Th>
+                  <Th>基于</Th>
+                  <Th className="w-28">提交</Th>
                 </tr>
-              ))}
-            </tbody>
-          </Table>
+              </thead>
+              <tbody>
+                {manifest.refs.map((r) => (
+                  <tr key={r.name}>
+                    <Td className="font-mono">{r.name.replace(/^refs\/heads\//, "")}</Td>
+                    <Td className="font-mono text-fg-secondary">{r.base ?? manifest.mainline}</Td>
+                    <Td className="font-mono text-accent">{r.oid.slice(0, 8)}</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </div>
         ) : null}
       </div>
     </Card>
@@ -268,9 +272,9 @@ function ItemRow({
       </Td>
       <Td className="text-right">
         <div className="flex justify-end gap-1.5">
-          <Button size="sm" disabled={!!blocked || item.fastForwarded || !item.reviewExists} onClick={fastForward}>
+          <Button size="sm" aria-label="快进本地分支" disabled={!!blocked || item.fastForwarded || !item.reviewExists} onClick={fastForward}>
             <FastForward />
-            快进本地分支
+            快进
           </Button>
           <Button size="sm" variant="primary" disabled={!!blocked || !pushFrom || item.pushed} onClick={() => pushFrom && onPush(pushFrom)}>
             <CloudUpload />

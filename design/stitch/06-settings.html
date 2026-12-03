@@ -95,19 +95,9 @@
 <span class="w-3 h-3 rounded-full bg-[#27c93f] border border-[#1aab29] inline-block cursor-pointer"></span>
 </div>
 <!-- Centered Window Title -->
-<div class="flex-1 text-center">
-<span class="text-caption font-medium text-fg-secondary tracking-tight">GOS 离线同步 v3.2.0 — platform-core</span>
-</div>
+<div class="flex-1 text-center"><span class="text-caption font-medium text-fg-secondary tracking-tight">Git 离线同步</span></div>
 <!-- Window Top-Right Status Indicator -->
-<div class="flex items-center justify-end gap-3 w-48">
-<div class="flex items-center gap-1.5 text-caption text-fg-secondary">
-<span class="material-symbols-outlined text-[14px] text-accent">sync_alt</span>
-<span>外网同步节点已就绪</span>
-</div>
-<div class="w-4 h-4 rounded-full bg-accent flex items-center justify-center text-on-accent">
-<span class="material-symbols-outlined text-[10px]">person</span>
-</div>
-</div>
+<div class="flex items-center justify-end gap-3 w-48"></div>
 </header>
 <!-- 2. Window Body flex layout -->
 <div class="flex-1 flex overflow-hidden">
@@ -127,7 +117,6 @@
 </div>
 <!-- Navigation Menu -->
 <div class="flex flex-col gap-1 mt-1">
-<div class="px-2 pb-1 text-caption font-semibold text-fg-muted tracking-wider">导航模块</div>
 <a class="flex items-center gap-2.5 px-3 h-8 rounded text-label font-medium text-fg-secondary hover:bg-muted hover:text-fg transition-colors" href="#">
 <span class="material-symbols-outlined text-[16px] text-fg-secondary">dashboard</span>
 <span>概览</span>
@@ -140,345 +129,32 @@
 <span class="material-symbols-outlined text-[16px] text-fg-secondary">upload_file</span>
 <span>回传导出</span>
 </a>
-<!-- Active Item: 设置 -->
-<a class="flex items-center gap-2.5 px-3 h-8 rounded text-label font-medium bg-card text-accent border border-border/50" href="#">
+<!-- Active Item: 设置 with 有更新 badge -->
+<a class="flex items-center justify-between px-3 h-8 rounded text-label font-medium bg-card text-accent border border-border/50" href="#">
+<div class="flex items-center gap-2.5">
 <span class="material-symbols-outlined text-[16px] text-accent">settings</span>
 <span>设置</span>
-</a>
 </div>
+<span class="text-caption px-1.5 py-0.5 rounded bg-accent-subtle text-accent font-medium leading-none">有更新</span>
+</a></div>
 </div>
 <!-- Sidebar Bottom: Node Status -->
-<div class="p-3 rounded-lg bg-card border border-border text-caption text-fg-secondary flex flex-col gap-2">
-<div class="flex items-center justify-between text-fg font-medium">
-<span class="flex items-center gap-1.5">
-<span class="w-1.5 h-1.5 rounded-full bg-success inline-block animate-pulse"></span>
-<span>节点服务正常</span>
-</span>
-<span class="font-mono text-caption text-fg-muted">127.0.0.1</span>
-</div>
-<div class="pt-1.5 border-t border-border flex flex-col gap-0.5 text-caption font-mono text-fg-muted">
-<div class="flex justify-between">
-<span>Bundle:</span>
-<span class="text-fg truncate max-w-[100px]">gos-2405.bundle</span>
-</div>
-<div class="flex justify-between">
-<span>分支:</span>
-<span class="text-fg truncate max-w-[100px]">feature/v3-sync</span>
-</div>
-</div>
-</div>
 </aside>
 <!-- Main Column (flex-1 column: scrollable settings page + docked log console + docked status bar) -->
 <div class="flex-1 flex flex-col h-full overflow-hidden bg-app">
 <!-- Scrollable Settings Content Area -->
-<main class="flex-1 overflow-y-auto custom-scrollbar px-6 py-4">
-<div class="max-w-[880px] mx-auto flex flex-col gap-4 pb-4">
-<!-- Page Header -->
-<div class="flex items-center justify-between pb-2 border-b border-border">
-<div>
-<h1 class="text-page font-bold text-fg tracking-tight">设置</h1>
-<p class="text-caption text-fg-secondary mt-0.5">管理当前离线项目配置、运行环境与客户端参数</p>
-</div>
-<div class="flex items-center gap-2">
-<button class="h-8 px-3 rounded text-label font-medium text-fg bg-card border border-border hover:bg-muted transition-colors" type="button">
-                  恢复默认
-                </button>
-<button class="h-8 px-3 rounded text-label font-medium bg-accent hover:bg-accent-hover text-on-accent transition-colors flex items-center gap-1.5" id="save-all-btn" type="button">
-<span class="material-symbols-outlined text-[14px]">check</span>
-<span>保存更改</span>
-</button>
-</div>
-</div>
-<!-- Section 1: 项目配置 -->
-<div class="bg-card rounded-lg p-5 border border-border flex flex-col gap-4">
-<div class="flex items-center justify-between pb-3 border-b border-border">
-<div class="flex items-center gap-2">
-<span class="material-symbols-outlined text-accent text-[18px]">tune</span>
-<h2 class="text-title font-semibold text-fg">项目配置</h2>
-</div>
-<span class="text-caption font-mono px-2 py-0.5 rounded bg-muted text-fg-secondary border border-border">ID: proj-core-01</span>
-</div>
-<div class="space-y-3 text-body">
-<!-- 项目名称 -->
-<div class="flex items-center">
-<label class="w-24 text-right pr-3 font-medium text-label text-fg-secondary">项目名称</label>
-<div class="flex-1">
-<input class="w-full h-8 px-3 rounded-lg border border-border bg-card text-body text-fg focus:border-accent focus:ring-0 transition-colors" type="text" value="平台核心 platform-core"/>
-</div>
-</div>
-<!-- 环境角色 -->
-<div class="flex items-center">
-<label class="w-24 text-right pr-3 font-medium text-label text-fg-secondary">环境角色</label>
-<div class="flex-1 flex items-center gap-3">
-<div class="inline-flex p-0.5 rounded bg-muted border border-border">
-<button class="px-3 py-1 text-label font-medium rounded text-fg-secondary hover:text-fg transition-colors" type="button">内网</button>
-<button class="px-3 py-1 text-label font-medium rounded bg-card text-accent border border-border/50" type="button">外网</button>
-</div>
-<span class="text-caption text-fg-muted">外网节点允许工作区映射与回传补丁生成</span>
-</div>
-</div>
-<!-- 包前缀 & 主线分支 -->
-<div class="flex items-center">
-<label class="w-24 text-right pr-3 font-medium text-label text-fg-secondary">包前缀</label>
-<div class="flex-1 flex items-center gap-4">
-<input class="w-32 h-8 px-3 rounded-lg border border-border bg-card font-mono text-body text-fg focus:border-accent focus:ring-0" type="text" value="proj"/>
-<div class="flex items-center">
-<label class="text-label text-fg-secondary font-medium pr-2">主线分支</label>
-<input class="w-32 h-8 px-3 rounded-lg border border-border bg-card font-mono text-body text-fg focus:border-accent focus:ring-0" type="text" value="main"/>
-</div>
-</div>
-</div>
-<!-- 传输目录 -->
-<div class="flex items-center">
-<label class="w-24 text-right pr-3 font-medium text-label text-fg-secondary">传输目录</label>
-<div class="flex-1 flex gap-2">
-<input class="flex-1 h-8 px-3 rounded-lg border border-border bg-muted/40 font-mono text-caption text-fg truncate" readonly="" type="text" value="/Volumes/USB/传输/platform-core"/>
-<button class="h-8 px-3 rounded border border-border bg-muted hover:bg-border-strong/40 text-caption font-medium text-fg transition-colors" type="button">
-                      选择…
-                    </button>
-</div>
-</div>
-<!-- 镜像目录 -->
-<div class="flex items-center">
-<label class="w-24 text-right pr-3 font-medium text-label text-fg-secondary">镜像目录</label>
-<div class="flex-1 flex gap-2">
-<input class="flex-1 h-8 px-3 rounded-lg border border-border bg-muted/40 font-mono text-caption text-fg truncate" readonly="" type="text" value="/Users/zhangwei/GitSync/mirrors/platform-core.git"/>
-<button class="h-8 px-3 rounded border border-border bg-muted hover:bg-border-strong/40 text-caption font-medium text-fg transition-colors" type="button">
-                      选择…
-                    </button>
-</div>
-</div>
-<!-- 外网环境专有配置 Block -->
-<div class="pt-1">
-<div class="p-3 rounded-lg bg-accent-subtle border border-accent/20 flex items-center justify-between text-body mb-3">
-<div class="flex items-center gap-2">
-<span class="text-caption px-1.5 py-0.5 rounded font-medium bg-accent text-on-accent">外网环境专有配置</span>
-<span class="text-caption text-fg-secondary">配置本地开发工作区与提交者元数据</span>
-</div>
-<span class="material-symbols-outlined text-[16px] text-accent">dns</span>
-</div>
-<div class="space-y-3">
-<!-- 开发仓库 -->
-<div class="flex items-center">
-<label class="w-24 text-right pr-3 font-medium text-label text-fg-secondary">开发仓库</label>
-<div class="flex-1 flex gap-2">
-<input class="flex-1 h-8 px-3 rounded-lg border border-border bg-muted/40 font-mono text-caption text-fg truncate" readonly="" type="text" value="/Users/zhangwei/code/platform-core"/>
-<button class="h-8 px-3 rounded border border-border bg-muted hover:bg-border-strong/40 text-caption font-medium text-fg transition-colors" type="button">
-                          选择…
-                        </button>
-</div>
-</div>
-<!-- 提交身份 (姓名 & 邮箱) -->
-<div class="flex items-center">
-<label class="w-24 text-right pr-3 font-medium text-label text-fg-secondary">提交身份</label>
-<div class="flex-1 grid grid-cols-2 gap-2">
-<div class="flex items-center border border-border rounded-lg px-3 bg-card focus-within:border-accent">
-<span class="text-caption text-fg-muted select-none pr-1.5 font-medium">姓名:</span>
-<input class="w-full h-8 bg-transparent text-body text-fg focus:outline-none" type="text" value="张伟"/>
-</div>
-<div class="flex items-center border border-border rounded-lg px-3 bg-card focus-within:border-accent">
-<span class="text-caption text-fg-muted select-none pr-1.5 font-medium">邮箱:</span>
-<input class="w-full h-8 bg-transparent font-mono text-body text-fg focus:outline-none" type="email" value="zhangwei@example.com"/>
-</div>
-</div>
-</div>
-<!-- 工作区根目录 -->
-<div class="flex items-center">
-<label class="w-24 text-right pr-3 font-medium text-label text-fg-secondary">工作区根目录</label>
-<div class="flex-1 flex gap-2">
-<input class="flex-1 h-8 px-3 rounded-lg border border-border bg-muted/40 font-mono text-caption text-fg truncate" readonly="" type="text" value="/Users/zhangwei/code/platform-core-ws"/>
-<button class="h-8 px-3 rounded border border-border bg-muted hover:bg-border-strong/40 text-caption font-medium text-fg transition-colors" type="button">
-                          选择…
-                        </button>
-</div>
-</div>
-</div>
-</div>
-<!-- Info callout -->
-<div class="mt-2 p-3 rounded-lg bg-info-bg border border-info/20 flex items-center gap-2 text-caption text-info">
-<span class="material-symbols-outlined text-[16px]">info</span>
-<span>内网项目另需填写：<span class="font-mono text-fg font-medium">GitLab 地址</span> 与 <span class="font-mono text-fg font-medium">工作仓库地址</span>，切换角色后将自动载入。</span>
-</div>
-<!-- Card footer actions -->
-<div class="pt-3 flex items-center justify-between border-t border-border mt-2">
-<button class="text-label font-medium text-error hover:bg-error-bg px-2.5 py-1.5 rounded transition-colors flex items-center gap-1" type="button">
-<span class="material-symbols-outlined text-[15px]">delete</span>
-<span>删除此项目</span>
-</button>
-<button class="h-8 px-3 rounded text-label font-medium bg-accent text-on-accent hover:bg-accent-hover transition-colors flex items-center gap-1.5" type="button">
-<span class="material-symbols-outlined text-[15px]">save</span>
-<span>保存配置</span>
-</button>
-</div>
-</div>
-</div>
-<!-- Section 2: 运行环境依赖 -->
-<div class="bg-card rounded-lg p-5 border border-border flex flex-col gap-3">
-<div class="flex items-center justify-between pb-3 border-b border-border">
-<div class="flex items-center gap-2">
-<span class="material-symbols-outlined text-accent text-[18px]">terminal</span>
-<h2 class="text-title font-semibold text-fg">运行环境依赖</h2>
-</div>
-<span class="text-caption text-fg-muted">离线同步引擎底层支撑组件</span>
-</div>
-<div class="flex items-center justify-between py-1 text-body">
-<div class="flex items-center gap-3">
-<span class="font-mono font-medium text-fg">Git 2.54.0</span>
-<span class="font-mono text-caption text-fg-muted">/usr/bin/git</span>
-</div>
-<div class="flex items-center gap-2.5">
-<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-success-bg text-success font-medium text-caption border border-success/20">
-<span class="material-symbols-outlined text-[14px]">check_circle</span>
-<span>可用</span>
-</span>
-<button class="h-8 px-3 rounded border border-border bg-card hover:bg-muted text-caption font-medium text-fg transition-colors" type="button">
-                    重新检测
-                  </button>
-</div>
-</div>
-</div>
-<!-- Section 3: 客户端更新 -->
-<div class="bg-card rounded-lg p-5 border border-border flex flex-col gap-3">
-<div class="flex items-center justify-between pb-3 border-b border-border">
-<div class="flex items-center gap-2">
-<span class="material-symbols-outlined text-accent text-[18px]">system_update_alt</span>
-<h2 class="text-title font-semibold text-fg">客户端更新</h2>
-</div>
-<button class="h-8 px-3 rounded border border-border bg-card hover:bg-muted text-caption font-medium text-fg transition-colors flex items-center gap-1" type="button">
-<span class="material-symbols-outlined text-[14px]">refresh</span>
-<span>检查更新</span>
-</button>
-</div>
-<div class="flex flex-col gap-2.5 pt-0.5">
-<div class="flex items-center justify-between text-body">
-<div class="flex items-center gap-2">
-<span class="font-medium text-fg">当前版本 v3.2.0</span>
-<span class="text-caption font-mono text-fg-muted bg-muted px-1.5 py-0.5 rounded">Build 2026.12.01</span>
-</div>
-<span class="text-caption font-mono text-accent font-medium">正在下载 v3.2.1 (18.4 / 29.7 MB)</span>
-</div>
-<!-- Progress Bar -->
-<div class="w-full bg-muted rounded-full h-1.5 overflow-hidden">
-<div class="bg-accent h-1.5 rounded-full transition-all duration-300" style="width: 62%;"></div>
-</div>
-<div class="flex items-center justify-between pt-1">
-<span class="text-caption text-fg-muted flex items-center gap-1">
-<span class="material-symbols-outlined text-[14px]">info</span>
-                    下载完成后可安装，支持无缝热重载
-                  </span>
-<button class="h-8 px-3 rounded text-label font-medium bg-accent hover:bg-accent-hover text-on-accent transition-colors flex items-center gap-1.5" type="button">
-<span class="material-symbols-outlined text-[14px]">restart_alt</span>
-<span>立即重启并安装</span>
-</button>
-</div>
-</div>
-</div>
-<!-- Section 4: 外观偏好 -->
-<div class="bg-card rounded-lg p-5 border border-border flex flex-col gap-3">
-<div class="flex items-center gap-2 pb-3 border-b border-border">
-<span class="material-symbols-outlined text-accent text-[18px]">palette</span>
-<h2 class="text-title font-semibold text-fg">外观偏好</h2>
-</div>
-<div class="space-y-3 pt-0.5 text-body">
-<!-- 界面主题 -->
-<div class="flex items-center">
-<label class="w-24 text-right pr-3 font-medium text-label text-fg-secondary">界面主题</label>
-<div class="flex-1">
-<div class="inline-flex p-0.5 rounded bg-muted border border-border">
-<button class="px-3 py-1 text-label font-medium rounded bg-card text-accent border border-border/50 flex items-center gap-1.5" type="button">
-<span class="material-symbols-outlined text-[14px]">light_mode</span>
-<span>浅色</span>
-</button>
-<button class="px-3 py-1 text-label font-medium rounded text-fg-secondary hover:text-fg transition-colors flex items-center gap-1.5" type="button">
-<span class="material-symbols-outlined text-[14px]">dark_mode</span>
-<span>深色</span>
-</button>
-<button class="px-3 py-1 text-label font-medium rounded text-fg-secondary hover:text-fg transition-colors flex items-center gap-1.5" type="button">
-<span class="material-symbols-outlined text-[14px]">desktop_windows</span>
-<span>跟随系统</span>
-</button>
-</div>
-</div>
-</div>
-<!-- 界面缩放 -->
-<div class="flex items-center">
-<label class="w-24 text-right pr-3 font-medium text-label text-fg-secondary">界面缩放</label>
-<div class="flex-1">
-<div class="relative w-44">
-<select class="w-full h-8 pl-3 pr-8 rounded-lg border border-border bg-card text-label text-fg appearance-none focus:outline-none focus:border-accent cursor-pointer">
-<option value="90">90%</option>
-<option selected="" value="100">100% (默认)</option>
-<option value="110">110%</option>
-<option value="125">125%</option>
-</select>
-<span class="material-symbols-outlined absolute right-2 top-2 text-[16px] text-fg-muted pointer-events-none">unfold_more</span>
-</div>
-</div>
-</div>
-</div>
-</div>
-</div>
-</main>
+<main class="flex-1 overflow-y-auto custom-scrollbar px-6 py-4"><div class="max-w-[880px] mx-auto flex flex-col gap-3 py-3 px-1"><div class="flex items-center justify-between pb-2 border-b border-border"><div class="flex items-center gap-2"><h1 class="text-page font-bold text-fg tracking-tight leading-none">设置</h1><span class="bg-accent-subtle text-accent text-caption px-1.5 py-0.5 rounded font-mono font-medium leading-none">EXTRANET</span></div><p class="text-caption text-fg-secondary leading-none">管理当前离线项目配置、运行环境与客户端参数</p></div><div class="grid grid-cols-2 gap-3 items-start"><div class="bg-card rounded-lg p-3 border border-border flex flex-col gap-2.5 shadow-sm"><div class="flex items-center gap-2 pb-1.5 border-b border-border"><span class="material-symbols-outlined text-accent text-[16px]">tune</span><h2 class="text-[14px] font-semibold text-fg leading-none">项目配置</h2></div><div class="space-y-2 text-body"><div class="flex flex-col gap-1"><label class="font-medium text-caption text-fg-secondary leading-none">名称</label><input class="w-full h-7 px-2.5 rounded border border-border bg-card text-label text-fg focus:border-accent focus:ring-0" type="text" value="平台核心 platform-core"/></div><div class="flex flex-col gap-1"><label class="font-medium text-caption text-fg-secondary leading-none">环境角色</label><div class="inline-flex p-0.5 rounded bg-muted border border-border w-fit"><button class="px-2.5 py-0.5 text-caption font-medium rounded text-fg-secondary hover:text-fg transition-colors" type="button">内网</button><button class="px-2.5 py-0.5 text-caption font-medium rounded bg-card text-accent border border-border/50 shadow-sm" type="button">外网</button></div></div><div class="grid grid-cols-2 gap-2"><div class="flex flex-col gap-1"><label class="font-medium text-caption text-fg-secondary leading-none">包前缀</label><input class="w-full h-7 px-2.5 rounded border border-border bg-card font-mono text-label text-fg focus:border-accent focus:ring-0" type="text" value="proj"/></div><div class="flex flex-col gap-1"><label class="font-medium text-caption text-fg-secondary leading-none">主线分支</label><input class="w-full h-7 px-2.5 rounded border border-border bg-card font-mono text-label text-fg focus:border-accent focus:ring-0" type="text" value="main"/></div></div><div class="flex flex-col gap-1"><label class="font-medium text-caption text-fg-secondary leading-none">传输目录</label><div class="flex gap-1.5"><input class="flex-1 h-7 px-2.5 rounded border border-border bg-muted/40 font-mono text-caption text-fg truncate" readonly="" type="text" value="/Volumes/USB/传输/platform-core"/><button class="h-7 px-2 rounded border border-border bg-muted hover:bg-border-strong/40 text-caption font-medium text-fg" type="button">选择…</button></div></div><div class="flex flex-col gap-1"><label class="font-medium text-caption text-fg-secondary leading-none">镜像目录</label><div class="flex gap-1.5"><input class="flex-1 h-7 px-2.5 rounded border border-border bg-muted/40 font-mono text-caption text-fg truncate" readonly="" type="text" value="/Users/zhangwei/GitSync/mirrors/platform-core.git"/><button class="h-7 px-2 rounded border border-border bg-muted hover:bg-border-strong/40 text-caption font-medium text-fg" type="button">选择…</button></div></div><div class="flex flex-col gap-1"><label class="font-medium text-caption text-fg-secondary leading-none">开发仓库</label><div class="flex gap-1.5"><input class="flex-1 h-7 px-2.5 rounded border border-border bg-muted/40 font-mono text-caption text-fg truncate" readonly="" type="text" value="/Users/zhangwei/code/platform-core"/><button class="h-7 px-2 rounded border border-border bg-muted hover:bg-border-strong/40 text-caption font-medium text-fg" type="button">选择…</button></div></div><div class="flex flex-col gap-1"><label class="font-medium text-caption text-fg-secondary leading-none">提交身份</label><div class="grid grid-cols-2 gap-2"><input class="w-full h-7 px-2.5 rounded border border-border bg-card text-label text-fg focus:border-accent focus:ring-0" placeholder="姓名" type="text" value="张伟"/><input class="w-full h-7 px-2.5 rounded border border-border bg-card font-mono text-label text-fg focus:border-accent focus:ring-0" placeholder="邮箱" type="email" value="zhangwei@example.com"/></div></div><div class="flex flex-col gap-1"><label class="font-medium text-caption text-fg-secondary leading-none">工作区根目录</label><div class="flex gap-1.5"><input class="flex-1 h-7 px-2.5 rounded border border-border bg-muted/40 font-mono text-caption text-fg truncate" readonly="" type="text" value="/Users/zhangwei/code/platform-core-ws"/><button class="h-7 px-2 rounded border border-border bg-muted hover:bg-border-strong/40 text-caption font-medium text-fg" type="button">选择…</button></div></div></div><div class="pt-2 flex items-center justify-between border-t border-border mt-0.5"><button class="text-caption font-medium text-error hover:bg-error-bg px-2 py-1 rounded transition-colors flex items-center gap-1" type="button"><span class="material-symbols-outlined text-[14px]">delete</span><span>移除项目</span></button><button class="h-7 px-3 rounded text-caption font-medium bg-accent text-on-accent hover:bg-accent-hover transition-colors flex items-center gap-1 shadow-sm" type="button"><span class="material-symbols-outlined text-[14px]">save</span><span>保存</span></button></div></div><div class="flex flex-col gap-3"><div class="bg-card rounded-lg p-3 border border-border flex flex-col gap-2.5 shadow-sm"><div class="flex items-center justify-between pb-1.5 border-b border-border"><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-accent text-[16px]">terminal</span><h2 class="text-[14px] font-semibold text-fg leading-none">运行环境</h2></div><button class="h-6 px-2 rounded border border-border bg-card hover:bg-muted text-caption font-medium text-fg transition-colors flex items-center gap-1" type="button"><span class="material-symbols-outlined text-[12px]">refresh</span><span>重新检测</span></button></div><div class="space-y-2 text-body"><div class="flex flex-col gap-1"><div class="flex items-center justify-between"><label class="font-medium text-caption text-fg-secondary leading-none">Git 路径</label><span class="inline-flex items-center gap-1 text-caption text-success font-medium"><span class="w-1.5 h-1.5 rounded-full bg-success inline-block"></span><span>Git 2.54.0 (可用)</span></span></div><input class="w-full h-7 px-2.5 rounded border border-border bg-muted/40 font-mono text-caption text-fg" readonly="" type="text" value="/usr/bin/git"/></div><div class="flex flex-col gap-1"><div class="flex items-center justify-between"><label class="font-medium text-caption text-fg-secondary leading-none">ovnfs 路径</label><span class="inline-flex items-center gap-1 text-caption text-success font-medium"><span class="w-1.5 h-1.5 rounded-full bg-success inline-block"></span><span>v1.4.2 (已安装)</span></span></div><input class="w-full h-7 px-2.5 rounded border border-border bg-muted/40 font-mono text-caption text-fg" readonly="" type="text" value="/usr/local/bin/ovnfs"/></div><div class="flex flex-col gap-1"><label class="font-medium text-caption text-fg-secondary leading-none">终端</label><div class="relative w-full"><select class="w-full h-7 pl-2.5 pr-8 rounded border border-border bg-card text-caption text-fg appearance-none focus:outline-none focus:border-accent cursor-pointer"><option selected="" value="default">系统默认</option><option value="tern">Tern</option><option disabled="" value="iterm2">iTerm2（未安装）</option><option value="custom">自定义程序…</option></select><span class="material-symbols-outlined absolute right-2 top-1.5 text-[15px] text-fg-muted pointer-events-none">unfold_more</span></div></div></div></div><div class="bg-card rounded-lg p-3 border border-border flex flex-col gap-2 shadow-sm"><div class="flex items-center gap-1.5 pb-1.5 border-b border-border"><span class="material-symbols-outlined text-accent text-[16px]">palette</span><h2 class="text-[14px] font-semibold text-fg leading-none">外观</h2></div><div class="flex flex-col gap-1"><label class="font-medium text-caption text-fg-secondary leading-none">主题</label><div class="inline-flex p-0.5 rounded bg-muted border border-border w-fit"><button class="px-2.5 py-0.5 text-caption font-medium rounded text-fg-secondary hover:text-fg transition-colors flex items-center gap-1" type="button"><span class="material-symbols-outlined text-[13px]">desktop_windows</span><span>跟随系统</span></button><button class="px-2.5 py-0.5 text-caption font-medium rounded bg-card text-accent border border-border/50 shadow-sm flex items-center gap-1" type="button"><span class="material-symbols-outlined text-[13px]">light_mode</span><span>浅色</span></button><button class="px-2.5 py-0.5 text-caption font-medium rounded text-fg-secondary hover:text-fg transition-colors flex items-center gap-1" type="button"><span class="material-symbols-outlined text-[13px]">dark_mode</span><span>深色</span></button></div></div></div><div class="bg-card rounded-lg p-3 border border-border flex flex-col gap-2 shadow-sm"><div class="flex items-center justify-between pb-1.5 border-b border-border"><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-accent text-[16px]">system_update_alt</span><h2 class="text-[14px] font-semibold text-fg leading-none">更新</h2></div><button class="h-6 px-2 rounded border border-border bg-card hover:bg-muted text-caption font-medium text-fg transition-colors flex items-center gap-1" type="button"><span class="material-symbols-outlined text-[12px]">refresh</span><span>检查更新</span></button></div><div class="flex flex-col gap-2"><div class="flex items-center justify-between text-caption"><span class="font-medium text-fg">当前版本 v3.0.0</span><span class="font-mono text-accent font-medium">发现新版本 3.0.1</span></div><div class="w-full bg-muted rounded-full h-1.5 overflow-hidden"><div class="bg-accent h-1.5 rounded-full" style="width: 65%;"></div></div><div class="flex items-center justify-between pt-0.5"><span class="text-caption font-mono text-fg-muted">下载进度 65%</span><button class="h-6 px-2.5 rounded text-caption font-medium bg-accent hover:bg-accent-hover text-on-accent transition-colors flex items-center gap-1 shadow-sm" type="button"><span class="material-symbols-outlined text-[13px]">restart_alt</span><span>安装并重启</span></button></div></div></div></div></div></div></main>
 <!-- Docked Bottom: Collapsible Log Panel (~135px) -->
-<section class="h-[135px] min-h-[135px] max-h-[135px] bg-log-bg text-log-fg border-t border-border flex flex-col select-text font-mono text-caption z-20">
-<div class="h-6 min-h-[24px] px-3 bg-fg border-b border-border/20 flex items-center justify-between select-none">
-<div class="flex items-center gap-2">
-<span class="material-symbols-outlined text-[13px] text-accent">terminal</span>
-<span class="text-caption font-medium text-log-fg font-sans">日志</span>
-<span class="text-caption text-fg-muted">实时控制台 STDOUT / STDERR</span>
-</div>
-<div class="flex items-center gap-2">
-<button class="text-caption font-sans text-fg-muted hover:text-log-fg flex items-center gap-1 transition-colors" type="button">
-<span class="material-symbols-outlined text-[12px]">delete</span>
-<span>清空</span>
-</button>
-<button class="text-fg-muted hover:text-log-fg transition-colors" type="button">
-<span class="material-symbols-outlined text-[15px]">keyboard_arrow_down</span>
-</button>
-</div>
-</div>
-<!-- Monospace colored Git terminal output -->
-<div class="flex-1 p-2.5 overflow-y-auto custom-scrollbar space-y-1 bg-log-bg leading-relaxed">
-<div class="flex items-start gap-2">
-<span class="text-fg-muted select-none">15:42:01</span>
-<span class="text-success font-medium">$ git bundle verify .gos/cache/platform-core.bundle</span>
-</div>
-<div class="flex items-start gap-2">
-<span class="text-fg-muted select-none">15:42:02</span>
-<span class="text-log-fg">bundle format: v2, 142 objects verified successfully.</span>
-</div>
-<div class="flex items-start gap-2">
-<span class="text-fg-muted select-none">15:42:03</span>
-<span class="text-info">[INFO] Resolving refs/heads/feature/v3-sync against local origin...</span>
-</div>
-<div class="flex items-start gap-2">
-<span class="text-fg-muted select-none">15:42:05</span>
-<span class="text-log-fg">SHA: 4fa90de263bb9024f (HEAD -&gt; feature/v3-sync)</span>
-</div>
-</div>
-</section>
+<section class="h-7 min-h-[28px] max-h-[28px] bg-sidebar border-t border-border flex items-center justify-between px-3 select-none text-caption font-mono z-20"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[14px] text-accent font-sans">terminal</span><span class="text-caption font-medium text-fg font-sans">日志</span></div><div class="flex items-center gap-2"><button class="text-caption font-sans text-fg-muted hover:text-fg flex items-center gap-1 transition-colors" type="button"><span class="material-symbols-outlined text-[13px]">delete</span><span>清空</span></button><button class="text-fg-muted hover:text-fg transition-colors flex items-center" type="button"><span class="material-symbols-outlined text-[16px]">keyboard_arrow_up</span></button></div></section>
 <!-- Docked Bottom: Fixed Operation Status Bar (28px) -->
-<footer class="h-7 min-h-[28px] bg-sidebar border-t border-border px-3 flex items-center justify-between text-caption text-fg-secondary select-none z-30">
-<div class="flex items-center gap-2.5">
-<div class="flex items-center gap-1.5 text-accent">
-<span class="material-symbols-outlined text-[13px] animate-spin">sync</span>
-<span class="font-medium text-fg text-caption">正在下载更新 3.0.1... 62%</span>
-</div>
-<button class="px-1.5 py-0.5 rounded border border-border bg-card hover:bg-muted text-fg text-caption leading-tight transition-colors" type="button">
-              取消
-            </button>
+<footer class="h-7 min-h-[28px] bg-sidebar border-t border-border px-3 flex items-center justify-between text-caption text-fg-secondary select-none z-30"><div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-success inline-block"></span>
+<span class="text-caption text-fg font-medium">空闲</span>
 </div>
 <div class="flex items-center gap-3 font-mono text-caption text-fg-muted">
-<span class="flex items-center gap-1">
-<span class="w-1.5 h-1.5 rounded-full bg-success inline-block"></span>
-<span class="text-fg-secondary">就绪</span>
-</span>
-<span>|</span>
-<span>UTF-8</span>
-<span>|</span>
 <span>Git 2.54.0</span>
-</div>
-</footer>
+<span>v3.0.0</span>
+</div></footer>
 </div>
 </div>
 </div>

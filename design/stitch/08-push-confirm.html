@@ -95,7 +95,7 @@
 <div class="w-3 h-3 rounded-full bg-[#FFBD2E] border border-[#DEA123]"></div>
 <div class="w-3 h-3 rounded-full bg-[#27C93F] border border-[#1AAB29]"></div>
 </div>
-<div class="text-caption font-medium text-fg-muted font-mono tracking-tight">Git 离线同步 v3.2.0 — platform-core</div>
+<div class="text-caption font-medium text-fg-muted font-mono tracking-tight">Git 离线同步</div>
 <div class="w-12"></div>
 </div>
 <!-- Main Shell Layout: Sidebar + Main Column -->
@@ -124,86 +124,23 @@
 <i class="fa-solid fa-inbox text-body w-4 text-center text-accent"></i>
 <span>回传</span>
 </div>
-<span class="text-caption bg-accent-subtle text-accent px-1.5 py-0.5 rounded-full font-mono font-semibold">0</span>
 </a>
 <!-- 设置 -->
-<a class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-fg-secondary hover:text-fg hover:bg-muted transition font-normal" href="#">
-<i class="fa-solid fa-gear text-body w-4 text-center text-fg-muted"></i>
-<span>设置</span>
-</a>
+<a class="flex items-center justify-between px-2.5 py-2 rounded-lg text-fg-secondary hover:text-fg hover:bg-muted transition font-normal" href="#"><div class="flex items-center gap-2.5"><i class="fa-solid fa-gear text-body w-4 text-center text-fg-muted"></i><span>设置</span></div><span class="px-1.5 py-0.2 bg-warning-bg text-warning border border-warning rounded-sm text-caption font-medium">有更新</span></a>
 </nav>
 </div>
 <!-- Sidebar Footer -->
-<div class="pt-3 border-t border-border text-caption text-fg-muted flex items-center justify-between">
-<span class="flex items-center gap-1.5">
-<span class="w-2 h-2 rounded-full bg-success"></span>
-<span class="text-fg-secondary">节点服务正常</span>
-</span>
-<span class="font-mono text-fg-muted text-caption">10.8.0.24</span>
-</div>
 </aside>
 <!-- Main Column: Page Content + Terminal Log + Status Bar -->
 <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-card">
 <!-- Main page content area -->
 <div class="flex-1 overflow-y-auto p-5 bg-app space-y-4">
 <!-- Page Header -->
-<div class="flex items-start justify-between pb-3 border-b border-border">
-<div>
-<div class="flex items-center gap-2">
-<h1 class="text-page font-bold text-fg tracking-tight">回传</h1>
-<span class="text-caption font-mono font-medium text-fg-muted uppercase tracking-wider">INTRANET · RETURN</span>
-</div>
-<p class="text-label text-fg-secondary mt-0.5">接收并合并来自外网递送的回传增量包，保障物理隔离网闸下代码双向对齐</p>
-</div>
-<div class="flex items-center gap-2">
-<button class="h-8 px-3 rounded border border-border bg-card hover:bg-muted text-fg text-label font-medium transition flex items-center gap-1.5">
-<span class="material-symbols-outlined text-[15px]">refresh</span>
-<span>扫描目录</span>
-</button>
-<button class="h-8 px-3 rounded bg-accent hover:bg-accent-hover text-on-accent text-label font-medium transition flex items-center gap-1.5">
-<span class="material-symbols-outlined text-[15px]">upload_file</span>
-<span>接收回传包</span>
-</button>
-</div>
-</div>
+<div class="flex items-start justify-between pb-3 border-b border-border"><div><div class="flex items-center gap-2"><h1 class="text-page font-bold text-fg tracking-tight">回传</h1><span class="text-caption font-mono font-medium text-fg-muted uppercase tracking-wider">INTRANET</span></div><p class="text-label text-fg-secondary mt-0.5">接收外网回传包，快进本地分支并推送到 GitLab</p></div></div>
 <!-- Split Panel Content -->
-<div class="grid grid-cols-12 gap-4">
+<div class="rounded-lg bg-warning-bg border border-warning p-2.5 flex items-center gap-2 text-warning text-label font-medium"><span class="material-symbols-outlined text-[17px] shrink-0">warning</span><span>回传序号有缺口：缺少 #2</span></div><div class="grid grid-cols-12 gap-4">
 <!-- Left: 传输目录中的回传包 (3 个文件) -->
-<div class="col-span-5 bg-card rounded-lg border border-border shadow-sm flex flex-col overflow-hidden">
-<div class="px-3 py-2 bg-muted border-b border-border flex items-center justify-between text-label font-medium text-fg">
-<span>传输目录中的回传包 (3 个文件)</span>
-<span class="font-mono text-caption text-fg-muted">~/gos-bundles</span>
-</div>
-<div class="p-2 space-y-1.5 text-label">
-<!-- Bundle Item 1 -->
-<div class="p-2.5 rounded-lg border border-border hover:border-border-strong bg-app flex items-start justify-between cursor-pointer transition">
-<div class="space-y-0.5">
-<div class="font-mono font-semibold text-fg text-label">proj-back-0004.bundle</div>
-<div class="text-caption text-fg-muted">来自: 王雷 · 2026-11-29 16:30</div>
-</div>
-<span class="px-1.5 py-0.5 bg-warning-bg text-warning border border-warning rounded-sm text-caption font-medium">未接收</span>
-</div>
-<!-- Bundle Item 2 (Active Selected) -->
-<div class="p-2.5 rounded-lg border border-accent bg-accent-subtle flex items-start justify-between cursor-pointer shadow-sm">
-<div class="space-y-0.5">
-<div class="font-mono font-semibold text-accent text-label flex items-center gap-1.5">
-<span>proj-back-0003.bundle</span>
-<span class="w-1.5 h-1.5 rounded-full bg-accent"></span>
-</div>
-<div class="text-caption text-fg-secondary">来自: 张伟 · 2026-11-29 14:18 · 3 分支</div>
-</div>
-<span class="px-1.5 py-0.5 bg-success-bg text-success border border-success rounded-sm text-caption font-medium">已接收</span>
-</div>
-<!-- Bundle Item 3 -->
-<div class="p-2.5 rounded-lg border border-border hover:border-border-strong bg-app flex items-start justify-between opacity-80 cursor-pointer transition">
-<div class="space-y-0.5">
-<div class="font-mono font-medium text-fg-secondary text-label">proj-back-0001.bundle</div>
-<div class="text-caption text-fg-muted">来自: 陈晨 · 2026-11-25 11:20</div>
-</div>
-<span class="px-1.5 py-0.5 bg-error-bg text-error border border-error rounded-sm text-caption font-medium">缺失前序</span>
-</div>
-</div>
-</div>
+<div class="col-span-5 bg-card rounded-lg border border-border shadow-sm flex flex-col overflow-hidden"><div class="px-3 py-2 bg-muted border-b border-border flex items-center justify-between text-label font-medium text-fg"><span>传输目录中的回传包 (3 个文件)</span><span class="font-mono text-caption text-fg-muted">~/gos-bundles</span></div><div class="p-2 space-y-1.5 text-label"><div class="p-2.5 rounded-lg border border-border hover:border-border-strong bg-app flex items-center justify-between cursor-pointer transition"><div class="flex items-center gap-2"><span class="font-mono text-fg-muted text-caption font-semibold">#4</span><span class="font-mono font-medium text-fg text-label">proj-back-0004.bundle</span></div><span class="px-1.5 py-0.5 bg-warning-bg text-warning border border-warning rounded-sm text-caption font-medium">未接收</span></div><div class="p-2.5 rounded-lg border border-accent bg-accent-subtle flex items-center justify-between cursor-pointer shadow-sm"><div class="flex items-center gap-2"><span class="font-mono text-accent text-caption font-semibold">#3</span><span class="font-mono font-semibold text-accent text-label">proj-back-0003.bundle</span></div><span class="px-1.5 py-0.5 bg-success-bg text-success border border-success rounded-sm text-caption font-medium">已接收</span></div><div class="p-2.5 rounded-lg border border-border hover:border-border-strong bg-app flex items-center justify-between opacity-80 cursor-pointer transition"><div class="flex items-center gap-2"><span class="font-mono text-fg-muted text-caption font-semibold">#1</span><span class="font-mono font-medium text-fg-secondary text-label">proj-back-0001.bundle</span></div><span class="px-1.5 py-0.5 bg-muted text-fg-secondary border border-border rounded-sm text-caption font-medium">已完成</span></div></div></div>
 <!-- Right: 回传包详情 & 分支列表 -->
 <div class="col-span-7 bg-card rounded-lg border border-border shadow-sm flex flex-col overflow-hidden">
 <div class="px-3.5 py-2 bg-muted border-b border-border flex items-center justify-between">
@@ -211,20 +148,7 @@
 <span class="text-caption font-mono text-fg-muted">SHA: 9f8e7d6c</span>
 </div>
 <!-- Meta summary -->
-<div class="px-3.5 py-2.5 bg-app border-b border-border grid grid-cols-3 gap-2 text-caption">
-<div>
-<span class="text-fg-muted">来源:</span>
-<span class="text-fg font-medium ml-1">外网张伟</span>
-</div>
-<div>
-<span class="text-fg-muted">生成时间:</span>
-<span class="text-fg font-mono ml-1">11-29 14:18</span>
-</div>
-<div>
-<span class="text-fg-muted">基线 base:</span>
-<code class="text-fg font-mono ml-1 bg-muted px-1 rounded-sm">7f8a9e2</code>
-</div>
-</div>
+<div class="px-3.5 py-2.5 bg-app border-b border-border grid grid-cols-4 gap-2 text-caption"><div><span class="text-fg-muted">来源责任人:</span><span class="text-fg font-medium ml-1">张伟</span></div><div><span class="text-fg-muted">生成时间:</span><span class="text-fg font-mono ml-1">11-29 14:18</span></div><div><span class="text-fg-muted">接收时间:</span><span class="text-fg font-mono ml-1">11-29 14:20</span></div><div><span class="text-fg-muted">大小 / 序号:</span><span class="text-fg font-mono ml-1">1.4MB · #3</span></div></div>
 <!-- Refs table -->
 <table class="w-full text-left text-label border-collapse">
 <thead>
@@ -266,46 +190,9 @@
 </div>
 </div>
 <!-- Docked Collapsible Git Log panel (~140px high) -->
-<div class="h-[140px] shrink-0 bg-log-bg text-log-fg flex flex-col border-t border-border select-text font-mono">
-<!-- Log Header -->
-<div class="h-7 px-3 flex items-center justify-between text-caption text-fg-muted bg-[#121214] border-b border-border shrink-0 select-none">
-<div class="flex items-center gap-2">
-<span class="material-symbols-outlined text-[14px] text-fg-muted">terminal</span>
-<span class="font-mono text-caption text-log-fg">Git 执行日志 [proj-back-0003.bundle 解包记录]</span>
-</div>
-<div class="flex items-center gap-2">
-<button class="hover:text-log-fg text-caption px-1.5 py-0.5 rounded transition">清空</button>
-<button class="hover:text-log-fg p-0.5 rounded transition">
-<span class="material-symbols-outlined text-[15px]">keyboard_arrow_down</span>
-</button>
-</div>
-</div>
-<!-- Log Body -->
-<div class="flex-1 overflow-y-auto px-3 py-1.5 font-mono text-caption leading-4 space-y-0.5 text-log-fg">
-<div class="text-accent">$ git bundle verify ~/gos-bundles/proj-back-0003.bundle</div>
-<div class="text-success">The bundle contains 3 refs and is ready to unpack (prerequisites: 7f8a9e2 satisfied).</div>
-<div class="text-accent">$ git fetch ~/gos-bundles/proj-back-0003.bundle refs/heads/*:refs/remotes/bundle-3/*</div>
-<div class="text-warning">warning: redirecting to https://gitlab.corp.local/platform/core.git/</div>
-<div class="text-success">* [new branch] review/3/feature-x -&gt; refs/remotes/bundle-3/feature-x</div>
-<div class="text-error">! [rejected] review/3/feature-x -&gt; feature-x (non-fast-forward)</div>
-<div class="text-fg-muted">14:20:31 [INFO] 检测到非快进更新，等待用户确认 force-with-lease 推送</div>
-</div>
-</div>
+<div class="h-[140px] shrink-0 bg-muted text-fg flex flex-col border-t border-border select-text font-mono"><div class="h-7 px-3 flex items-center justify-between text-caption text-fg-muted bg-sidebar border-b border-border shrink-0 select-none"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[14px] text-fg-muted">terminal</span><span class="font-mono text-caption text-fg font-medium">日志</span></div><div class="flex items-center gap-2"><button class="hover:text-fg text-caption px-1.5 py-0.5 rounded transition">清空</button><button class="hover:text-fg p-0.5 rounded transition"><span class="material-symbols-outlined text-[15px]">keyboard_arrow_down</span></button></div></div><div class="flex-1 overflow-y-auto px-3 py-1.5 font-mono text-caption leading-4 space-y-0.5 text-fg"><div class="text-accent">$ git bundle verify ~/gos-bundles/proj-back-0003.bundle</div><div class="text-success">The bundle contains 3 refs and is ready to unpack (prerequisites: 7f8a9e2 satisfied).</div><div class="text-accent">$ git fetch ~/gos-bundles/proj-back-0003.bundle refs/heads/*:refs/remotes/bundle-3/*</div><div class="text-warning">warning: redirecting to https://gitlab.corp.local/platform/core.git/</div><div class="text-success">* [new branch] review/3/feature-x -&gt; refs/remotes/bundle-3/feature-x</div><div class="text-error">! [rejected] review/3/feature-x -&gt; feature-x (non-fast-forward)</div><div class="text-fg-muted">14:20:31 [INFO] 检测到非快进更新，等待用户确认 force-with-lease 推送</div></div></div>
 <!-- Docked 28px Operation Status Bar -->
-<div class="h-7 px-3 bg-muted border-t border-border flex items-center justify-between text-caption text-fg-secondary shrink-0 select-none">
-<div class="flex items-center gap-2">
-<svg class="animate-spin h-3.5 w-3.5 text-accent" fill="none" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-<path class="opacity-75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" fill="currentColor"></path>
-</svg>
-<span class="text-fg font-medium text-caption">就绪 · 等待下一指令或包同步</span>
-<button class="px-1.5 py-0.2 rounded-sm bg-border text-fg hover:bg-border-strong text-caption">取消</button>
-</div>
-<div class="flex items-center gap-3 text-caption font-mono text-fg-muted">
-<span>Git 2.54.0 (Windows x64)</span>
-<span>磁盘: 142 GB 可用</span>
-</div>
-</div>
+<div class="h-7 px-3 bg-muted border-t border-border flex items-center justify-between text-caption text-fg-secondary shrink-0 select-none"><div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-success"></span><span class="text-fg font-medium text-caption">空闲</span></div><div class="flex items-center gap-3 text-caption font-mono text-fg-muted"><span>Git 2.54.0</span><span>v3.0.0</span></div></div>
 </div>
 </div>
 <!-- Modal Backdrop & Dialog (FLOATING DIRECTLY ABOVE ENTIRE 1200x760 WINDOW) -->
@@ -320,7 +207,7 @@
 </div>
 <div>
 <div class="flex items-center gap-2">
-<h2 class="text-title font-semibold text-fg leading-tight">推送到 GitLab</h2>
+<h2 class="text-title font-semibold text-fg leading-tight">推送至 GitLab</h2>
 <span class="px-1.5 py-0.5 rounded-sm text-caption bg-accent-subtle text-accent font-mono">内网回传</span>
 </div>
 <p class="text-label text-fg-muted mt-0.5">将隔离审查分支的变更同步至中心远程分支</p>
@@ -333,30 +220,7 @@
 <!-- Modal Body -->
 <div class="px-6 py-4 space-y-3.5 text-body max-h-[460px] overflow-y-auto">
 <!-- Target Repository & Branch Banner -->
-<div class="bg-muted border border-border rounded-lg p-3 space-y-1.5 text-label">
-<div class="flex items-center gap-2 flex-wrap">
-<span class="text-fg-muted">源</span>
-<code class="px-2 py-0.5 rounded bg-card text-fg font-mono text-label border border-border">review/3/feature-x</code>
-<span class="material-symbols-outlined text-[14px] text-fg-muted">arrow_forward</span>
-<span class="text-fg-muted">目标</span>
-<code class="px-2 py-0.5 rounded bg-card text-accent font-mono text-label font-semibold border border-border">refs/heads/feature-x</code>
-</div>
-<div class="flex items-center gap-2 text-caption text-fg-secondary pt-0.5">
-<span>远程仓库:</span>
-<code class="font-mono text-fg">https://****@gitlab.corp.local/platform/core.git</code>
-</div>
-<div class="flex items-center gap-3 text-caption pt-0.5">
-<div class="flex items-center gap-1">
-<span class="text-fg-muted">远程当前 SHA:</span>
-<code class="px-1.5 py-0.5 rounded-sm bg-muted font-mono text-fg border border-border">a1b2c3d</code>
-</div>
-<span class="text-fg-muted">➔</span>
-<div class="flex items-center gap-1">
-<span class="text-fg-muted">将推送目标 SHA:</span>
-<code class="px-1.5 py-0.5 rounded-sm bg-accent-subtle text-accent font-mono font-semibold">9c8b7a6</code>
-</div>
-</div>
-</div>
+<div class="bg-muted border border-border rounded-lg p-3 space-y-1.5 text-label"><div class="flex items-center gap-2 flex-wrap"><span class="text-fg-muted">源</span><code class="px-2 py-0.5 rounded bg-card text-fg font-mono text-label border border-border">review/3/feature-x</code><span class="material-symbols-outlined text-[14px] text-fg-muted">arrow_forward</span><span class="text-fg-muted">目标</span><code class="px-2 py-0.5 rounded bg-card text-accent font-mono text-label font-semibold border border-border">refs/heads/feature-x</code></div><div class="flex items-center gap-2 text-caption text-fg-secondary pt-0.5"><span>远程仓库:</span><code class="font-mono text-fg">https://gitlab.corp.local/platform/core.git</code></div><div class="flex items-center gap-3 text-caption pt-0.5"><div class="flex items-center gap-1"><span class="text-fg-muted">远程当前 SHA:</span><code class="px-1.5 py-0.5 rounded-sm bg-muted font-mono text-fg border border-border">a1b2c3d</code></div><span class="text-fg-muted">➔</span><div class="flex items-center gap-1"><span class="text-fg-muted">将推送目标 SHA:</span><code class="px-1.5 py-0.5 rounded-sm bg-accent-subtle text-accent font-mono font-semibold">9c8b7a6</code></div></div></div>
 <!-- Commit Table to be Pushed (5 commits) -->
 <div class="space-y-1.5">
 <div class="flex items-center justify-between text-label font-semibold text-fg">
@@ -418,13 +282,13 @@
 </div>
 <label class="flex items-center gap-2 pl-6 cursor-pointer select-none">
 <input class="w-3.5 h-3.5 rounded-sm text-error focus:ring-error border-error cursor-pointer" id="forceLeaseCheckbox" type="checkbox"/>
-<span class="text-label font-medium text-error">我确认使用 force-with-lease 覆盖远程分支 (需仓库 maintainer 权限)</span>
+<span class="text-label font-medium text-error">我确认使用 force-with-lease 覆盖远程分支</span>
 </label>
 </div>
 </div>
 <!-- Modal Footer -->
 <div class="px-6 py-3.5 bg-muted border-t border-border flex items-center justify-between shrink-0">
-<span class="text-caption font-mono text-fg-muted truncate max-w-[340px]">git push --force-with-lease origin review/3/feature-x:feature-x</span>
+<span class="text-caption font-mono text-fg-muted truncate max-w-[340px]">git push --force-with-lease origin review/3/feature-x:refs/heads/feature-x</span>
 <div class="flex items-center gap-2.5">
 <button class="h-8 px-4 text-label text-fg bg-card border border-border rounded hover:bg-muted font-medium transition">取消</button>
 <button class="h-8 px-4 rounded bg-error text-on-accent hover:bg-red-700 font-medium text-label flex items-center gap-1.5 transition opacity-60 cursor-not-allowed" disabled="" id="pushBtn">

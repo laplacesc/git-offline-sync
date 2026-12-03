@@ -244,7 +244,8 @@ pub fn current_branch(g: &Git, repo: &Path) -> Option<String> {
     .filter(|s| !s.is_empty())
 }
 
-pub fn rev_exists(g: &Git, repo: &Path, rev: &str) -> bool {
+/// 解析为提交；不存在时返回 `None`，不写错误日志（用于“分支可能不存在”的探测）。
+pub fn resolve(g: &Git, repo: &Path, rev: &str) -> Option<String> {
     g.exec(
         Some(repo),
         &args![
@@ -256,8 +257,14 @@ pub fn rev_exists(g: &Git, repo: &Path, rev: &str) -> bool {
         None,
         false,
     )
-    .map(|o| o.ok())
-    .unwrap_or(false)
+    .ok()
+    .filter(|o| o.ok())
+    .map(|o| o.stdout.trim().to_string())
+    .filter(|s| !s.is_empty())
+}
+
+pub fn rev_exists(g: &Git, repo: &Path, rev: &str) -> bool {
+    resolve(g, repo, rev).is_some()
 }
 
 pub fn rev_parse(g: &Git, repo: &Path, rev: &str) -> Result<String> {

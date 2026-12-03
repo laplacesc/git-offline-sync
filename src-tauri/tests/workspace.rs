@@ -8,8 +8,9 @@ mod support;
 use std::path::{Path, PathBuf};
 
 use git_offline_sync_lib::core::error::SyncError;
+use git_offline_sync_lib::core::extranet::return_export;
 use git_offline_sync_lib::core::extranet::workspace::{
-    self, Backend, BranchChoice, CreateWorkspace, Ctx, WorkspaceStatus,
+    self, Backend, BranchChoice, CreateWorkspace, Ctx, WorkspaceKind, WorkspaceRef, WorkspaceStatus,
 };
 use git_offline_sync_lib::core::ovnfs::{self, Ovnfs};
 
@@ -94,12 +95,12 @@ impl Env {
     fn status(&self, name: &str) -> WorkspaceStatus {
         self.list()
             .into_iter()
-            .find(|s| !s.main && s.name == name)
+            .find(|s| s.kind != WorkspaceKind::Main && s.name == name)
             .unwrap_or_else(|| panic!("workspace {name} not listed"))
     }
 
     fn remove(&self, name: &str, confirmed: bool) -> Result<(), SyncError> {
-        workspace::remove(&self.lab.g, &self.ctx(), name, confirmed)
+        workspace::remove(&self.lab.g, &self.ctx(), &rec(name), confirmed)
     }
 
     fn rev(&self, dir: &Path, rev: &str) -> String {
@@ -145,6 +146,35 @@ impl Drop for Env {
             }
         }
     }
+}
+
+fn rec(name: &str) -> WorkspaceRef {
+    WorkspaceRef::Recorded { name: name.into() }
+}
+
+/// 在应用外为开发仓库的 `branch` 创建 ovnfs checkout（相当于其他工具创建的）。
+fn external_checkout(env: &Env, suffix: &str, branch: &str) -> (ovnfs::Checkout, PathBuf) {
+    git(env.dev(), &["branch", branch, "main"]);
+    let c = env
+        .ovnfs
+        .as_ref()
+        .unwrap()
+        .new_checkout(
+            &env.lab.g,
+            env.dev(),
+            &format!("{}-{suffix}", env.project),
+            branch,
+        )
+        .unwrap();
+    let dir = PathBuf::from(&c.path);
+    (c, dir)
+}
+
+fn externals(env: &Env) -> Vec<WorkspaceStatus> {
+    env.list()
+        .into_iter()
+        .filter(|s| s.kind == WorkspaceKind::External)
+        .collect()
 }
 
 fn new_branch(branch: &str, base: &str) -> BranchChoice {
@@ -242,7 +272,7 @@ fn create_new_branch_from_origin_base_records_base() {
             .is_empty()
     );
     assert_eq!(
-        (ws.backend, ws.main, ws.stale),
+        (ws.backend, ws.kind == WorkspaceKind::Main, ws.stale),
         (Backend::Worktree, false, false)
     );
     assert_eq!(
@@ -352,7 +382,7 @@ fn list_shows_main_worktree_changes_and_ahead() {
     let list = env.list();
     assert_eq!(list.len(), 2);
     let main = &list[0];
-    assert!(main.main);
+    assert_eq!(main.kind, WorkspaceKind::Main);
     assert_eq!(main.branch.as_deref(), Some("main"));
     assert!(Path::new(&main.path) == env.dev());
     assert_eq!(main.change_count, 1);
@@ -360,7 +390,7 @@ fn list_shows_main_worktree_changes_and_ahead() {
     assert_eq!(main.ahead, Some(0));
 
     let s = &list[1];
-    assert!(!s.main && !s.stale);
+    assert!(s.kind == WorkspaceKind::Recorded && !s.stale);
     assert_eq!(s.current_branch.as_deref(), Some("feature/x"));
     assert_eq!(s.change_count, 2);
     assert!(s.changes.iter().any(|c| c.contains("b.txt")));
@@ -452,10 +482,10 @@ fn harvest_and_ovnfs_without_ovnfs_are_rejected() {
     let env = Env::new();
     env.create_new("feat", Backend::Worktree, "feature/x");
     expect_invalid(
-        workspace::harvest(&env.lab.g, &env.ctx(), "feat"),
+        workspace::harvest(&env.lab.g, &env.ctx(), &rec("feat"), None),
         "无需收回",
     );
-    workspace::refresh(&env.lab.g, &env.ctx(), "feat").unwrap();
+    workspace::refresh(&env.lab.g, &env.ctx(), &rec("feat")).unwrap();
     // 未检测到 ovnfs 时不能建 ovnfs 工作区，也不留下分支。
     expect_invalid(
         env.create("o", Backend::Ovnfs, new_branch("feature/o", "main")),
@@ -597,7 +627,7 @@ fn ovnfs_commits_are_counted_and_harvested() {
     assert!(dir.is_dir());
 
     let dev_status = git(env.dev(), &["status", "--porcelain"]);
-    let out = workspace::harvest(&env.lab.g, &env.ctx(), "feat").unwrap();
+    let out = workspace::harvest(&env.lab.g, &env.ctx(), &rec("feat"), None).unwrap();
     assert_eq!(out.branch, "feature/x");
     assert_eq!(out.old.as_deref(), Some(start.as_str()));
     assert_eq!(out.new, head);
@@ -610,7 +640,7 @@ fn ovnfs_commits_are_counted_and_harvested() {
     assert_eq!((s.unharvested, s.diverged), (Some(0), false));
 
     // 再次收回是空操作。
-    let again = workspace::harvest(&env.lab.g, &env.ctx(), "feat").unwrap();
+    let again = workspace::harvest(&env.lab.g, &env.ctx(), &rec("feat"), None).unwrap();
     assert_eq!(again.commits, 0);
 
     // 收回后只剩未提交修改，仍需确认；确认后 checkout 消失、分支保留。
@@ -642,7 +672,7 @@ fn ovnfs_harvest_rejected_when_dev_branch_diverged() {
     let s = env.status("feat");
     assert!(s.diverged);
     assert_eq!(s.unharvested, Some(1));
-    let r = workspace::harvest(&env.lab.g, &env.ctx(), "feat");
+    let r = workspace::harvest(&env.lab.g, &env.ctx(), &rec("feat"), None);
     expect_conflict(r, "工作区中整合");
     assert_eq!(env.rev(env.dev(), "refs/heads/feature/x"), dev_tip);
     assert!(git(env.dev(), &["for-each-ref", "refs/offline-sync"]).is_empty());
@@ -655,7 +685,7 @@ fn ovnfs_harvest_rejected_when_dev_branch_diverged() {
     git(&dir, &["merge", "-q", "--no-edit", "FETCH_HEAD"]);
     let s = env.status("feat");
     assert!(!s.diverged);
-    let out = workspace::harvest(&env.lab.g, &env.ctx(), "feat").unwrap();
+    let out = workspace::harvest(&env.lab.g, &env.ctx(), &rec("feat"), None).unwrap();
     assert_eq!(out.old.as_deref(), Some(dev_tip.as_str()));
     assert_eq!(
         env.rev(env.dev(), "refs/heads/feature/x"),
@@ -685,7 +715,7 @@ fn ovnfs_refresh_updates_origin_refs_only() {
     assert_eq!(env.rev(&dir, "refs/remotes/origin/main"), old_origin);
 
     let status = git(&dir, &["status", "--porcelain"]);
-    workspace::refresh(&env.lab.g, &env.ctx(), "feat").unwrap();
+    workspace::refresh(&env.lab.g, &env.ctx(), &rec("feat")).unwrap();
     assert_eq!(env.rev(&dir, "refs/remotes/origin/main"), tip);
     assert_eq!(
         env.rev(&dir, "refs/remotes/origin/release"),
@@ -725,4 +755,133 @@ fn ovnfs_checkout_removed_externally_is_stale() {
     assert_eq!(env.list().len(), 1);
     assert_ne!(env.rev(env.dev(), "refs/heads/feature/x"), head);
     assert!(env.has_branch("feature/x"));
+}
+
+// ---------- 外部 ovnfs checkout ----------
+
+#[test]
+fn external_checkouts_listed_once_and_scoped_to_dev_repo() {
+    let Some(env) = Env::with_ovnfs("external_list") else {
+        return;
+    };
+    let (c, dir) = external_checkout(&env, "outside", "feature/ext");
+    // 应用创建的 ovnfs 工作区不重复出现为外部 checkout。
+    env.create_new("mine", Backend::Ovnfs, "feature/mine");
+    // 其他仓库的 checkout 不出现。
+    let other = env.lab.path("other");
+    git(
+        env.lab.root.path(),
+        &["init", "-q", "-b", "main", other.to_str().unwrap()],
+    );
+    commit(&other, "f.txt", "x");
+    env.ovnfs
+        .as_ref()
+        .unwrap()
+        .new_checkout(
+            &env.lab.g,
+            &other,
+            &format!("{}-other", env.project),
+            "main",
+        )
+        .unwrap();
+
+    let ext = externals(&env);
+    assert_eq!(ext.len(), 1, "{ext:?}");
+    let s = &ext[0];
+    assert_eq!(s.name, c.name);
+    assert_eq!(s.checkout_id.as_deref(), Some(c.id.as_str()));
+    assert_eq!(Path::new(&s.path), dir);
+    assert_eq!(s.branch.as_deref(), Some("feature/ext"));
+    assert_eq!((s.unharvested, s.diverged), (Some(0), false));
+    let all = env.list();
+    assert_eq!(
+        all.iter()
+            .filter(|s| s.kind == WorkspaceKind::Recorded)
+            .count(),
+        1
+    );
+    assert_eq!(all.len(), 3);
+    // 工作区目录（打开目录的允许范围）包含外部 checkout。
+    let dirs = workspace::dirs(&env.lab.g, env.dev(), env.ovnfs.as_ref()).unwrap();
+    assert!(dirs.contains(&dir), "{dirs:?}");
+    assert!(!dirs
+        .iter()
+        .any(|d| d.ends_with(format!("{}-other", env.project))));
+}
+
+#[test]
+fn external_checkout_harvest_refresh_and_no_delete() {
+    let Some(env) = Env::with_ovnfs("external_harvest") else {
+        return;
+    };
+    let (c, dir) = external_checkout(&env, "ext", "feature/ext");
+    let start = env.rev(env.dev(), "refs/heads/feature/ext");
+    commit(&dir, "b.txt", "one");
+    let head = commit(&dir, "c.txt", "two");
+    std::fs::write(dir.join("b.txt"), "dirty").unwrap();
+    let target = WorkspaceRef::External {
+        checkout_id: c.id.clone(),
+    };
+
+    // 回传导出标记外部 checkout 的未收回提交。
+    let rb =
+        return_export::branches(&env.lab.g, env.dev(), "main", env.ovnfs.as_ref(), false).unwrap();
+    let b = rb.iter().find(|b| b.branch == "feature/ext").unwrap();
+    assert_eq!((b.unharvested, b.commits), (2, 0));
+    assert_eq!(b.workspace.as_deref(), Some(c.name.as_str()));
+    assert_eq!(b.harvest_target.as_ref(), Some(&target));
+
+    // 外部 checkout 检出的分支不能再新建工作区。
+    expect_conflict(
+        env.create("dup", Backend::Worktree, existing("feature/ext")),
+        "外部 ovnfs checkout",
+    );
+
+    let dev_status = git(env.dev(), &["status", "--porcelain"]);
+    assert!(matches!(
+        workspace::harvest(&env.lab.g, &env.ctx(), &target, Some("feature/old")),
+        Err(SyncError::Stale(_))
+    ));
+    assert_eq!(env.rev(env.dev(), "refs/heads/feature/ext"), start);
+    let out = workspace::harvest(&env.lab.g, &env.ctx(), &target, Some(&b.branch)).unwrap();
+    assert_eq!(out.branch, "feature/ext");
+    assert_eq!(out.old.as_deref(), Some(start.as_str()));
+    assert_eq!(
+        (out.new.as_str(), out.commits, out.uncommitted),
+        (head.as_str(), 2, 1)
+    );
+    assert_eq!(env.rev(env.dev(), "refs/heads/feature/ext"), head);
+    assert_eq!(git(env.dev(), &["status", "--porcelain"]), dev_status);
+    assert_eq!(std::fs::read_to_string(dir.join("b.txt")).unwrap(), "dirty");
+    assert!(git(env.dev(), &["for-each-ref", "refs/offline-sync"]).is_empty());
+    assert_eq!(externals(&env)[0].unharvested, Some(0));
+
+    // 刷新只更新 origin/*。
+    let tip = env.advance_mainline("upstream");
+    workspace::refresh(&env.lab.g, &env.ctx(), &target).unwrap();
+    assert_eq!(env.rev(&dir, "refs/remotes/origin/main"), tip);
+    assert_eq!(env.rev(&dir, "HEAD"), head);
+
+    // 删除被拒绝，checkout 保留。
+    expect_invalid(
+        workspace::remove(&env.lab.g, &env.ctx(), &target, true),
+        "不能在这里删除",
+    );
+    assert!(dir.is_dir());
+    assert_eq!(env.our_checkouts().len(), 1);
+
+    // 分离 HEAD 时收回报错，开发仓库分支不变。
+    git(&dir, &["checkout", "-q", "--detach"]);
+    commit(&dir, "d.txt", "detached");
+    expect_conflict(
+        workspace::harvest(&env.lab.g, &env.ctx(), &target, None),
+        "未检出分支",
+    );
+    assert_eq!(env.rev(env.dev(), "refs/heads/feature/ext"), head);
+
+    // 未知 checkout ID 被拒绝。
+    let unknown = WorkspaceRef::External {
+        checkout_id: "no-such-id".into(),
+    };
+    assert!(workspace::harvest(&env.lab.g, &env.ctx(), &unknown, None).is_err());
 }

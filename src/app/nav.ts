@@ -1,3 +1,4 @@
+import type { Project } from "@/bindings";
 import { createStore } from "@/lib/store";
 import { useEnvironment } from "./config";
 import { operation } from "./runtime";
@@ -6,7 +7,7 @@ export type Page = "overview" | "returns" | "workspaces" | "returnExport" | "set
 export const page = createStore<Page>("overview");
 
 /** 设置页正在新建项目（而不是编辑当前项目）。 */
-export const creatingProject = createStore(false);
+export const creatingProject = createStore<Project["side"]["role"] | null>(null);
 
 /** 同步按钮是否可用：找到 Git 且没有修改操作在运行。返回不可用原因。 */
 export function useBlocked(): string | null {

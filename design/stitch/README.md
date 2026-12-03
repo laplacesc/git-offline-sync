@@ -2,25 +2,27 @@
 
 - Stitch 项目：**Git 离线同步 v3**，项目 ID `2503724587424962776`（`projects/2503724587424962776`），设备类型 DESKTOP
 - 设计系统：**GOS Desktop**（`assets/6577234191427609110`）：Inter / ROUND_EIGHT / 主色种子 `#2563EB` / NEUTRAL 中性色 `#71717A`
-- 画布：应用窗口 1200×760。截图按 2560×2048 渲染，窗口居中显示。
+- 画布：应用窗口 1200×760，居中显示。大多数截图为 2560×2048，回传导出页为 5120×4096。
 
 ## 页面
 
 | 文件 | 页面 | Stitch 页面 ID |
 |---|---|---|
-| `01-intranet-overview.html/.png` | 内网概览 | `4a7a8fdcbd7943ffac9ace6747ae5f54` |
-| `02-intranet-returns.html/.png` | 内网回传 | `aa2bcb73eab9467db2aea64cdfc0066f` |
-| `03-extranet-overview.html/.png` | 外网概览 | `baf1aa143c3c43eb9de4688437484276` |
-| `03-extranet-overview-dark.html/.png` | 外网概览（深色） | `d0230ba13dc0449f90c0fec3c6631632` |
-| `04-workspaces.html/.png` | 外网工作区 + 新建工作区对话框 | `a8c8c46066e240eab79b4ad19fdb5c12` |
-| `05-return-export.html/.png` | 外网回传导出 | `461af7a674ce458a88bcf72367eabd30` |
-| `06-settings.html/.png` | 设置 | `b91550f949504250800e878d661256ba` |
-| `07-import-confirm.html/.png` | 导入确认对话框 | `57fd9ad6c2aa42b69ae718b2905b84d4` |
-| `08-push-confirm.html/.png` | 推送确认对话框 | `226b7abf07fc47ad8c57b4d443f33308` |
-| `09-onboarding.html/.png` | 首次引导 + 未找到 Git | `eb83e22c222e40b0958d336ef796e901` |
+| `01-intranet-overview.html/.png` | 内网概览 | `fc65c658c1d942cda91c2d1120e6bc80` |
+| `02-intranet-returns.html/.png` | 内网回传 | `7915e8b38631438f8c7e9b2328722742` |
+| `03-extranet-overview.html/.png` | 外网概览 | `650d287f95984797b0ca08e78ff288fe` |
+| `03-extranet-overview-dark.html/.png` | 外网概览（深色） | `5a7ed3135b6d402e9b34c9a72a406c52` |
+| `04-workspaces.html/.png` | 外网工作区 + 新建工作区对话框 | `7b5d9222643b4b9ab7506cd16e429257` |
+| `05-return-export.html/.png` | 外网回传导出 | `694debd955bf433db20a75043f9f8048` |
+| `06-settings.html/.png` | 设置 | `f6cb6ebffe58455a911ea13a8dec53e3` |
+| `07-import-confirm.html/.png` | 导入确认对话框 | `4e53dea585fa4ba28dfec4b2341eac0f` |
+| `08-push-confirm.html/.png` | 推送确认对话框 | `1557ffaa9438426caa79d4b1f647c0e9` |
+| `09-onboarding.html/.png` | 首次引导 + 未找到 Git | `3d0324beba2340efad30e38d65aa0d1f` |
 | `10-app-icon.html/.png` | 应用图标设计稿（三个方案） | `fc9a9ef14370492cb51c13b8313da67a` |
 
 Stitch 项目里还留有每个页面较早的版本。上表列出的是最终版本，也就是这里下载的版本。
+
+2026-12-03：页面 01–09（含外网概览深色版）按应用实现对齐；应用图标未改动。
 
 ## 应用图标
 
@@ -31,7 +33,7 @@ Stitch 项目里还留有每个页面较早的版本。上表列出的是最终�
 
 ## 设计令牌
 
-下面的值均取自下载 HTML 中的 `tailwind.config`（`<script id="tailwind-config">`）。10 个文件使用同一套令牌名，9 个浅色页面的令牌值完全一致，深色页面使用下面的深色列。
+下表为应用的设计令牌。对比本次下载 HTML 的 `tailwind.config`，除下文注明的日志令牌外，其余表内令牌与原稿一致。
 
 ### 颜色
 
@@ -58,10 +60,16 @@ Stitch 项目里还留有每个页面较早的版本。上表列出的是最终�
 | `error-bg` | 错误底色 | `#FEF2F2` | `#450A0A` |
 | `info` | 信息 | `#0284C7` | `#38BDF8` |
 | `info-bg` | 信息底色 | `#F0F9FF` | `#082F49` |
-| `log-bg` | 日志面板背景 | `#18181B` | `#09090B` |
-| `log-fg` | 日志 stdout 文字 | `#E4E4E7` | `#D4D4D8` |
+| `log-bg` | 日志面板背景 | `#F4F4F5` | `#09090B` |
+| `log-fg` | 日志 stdout 文字 | `#27272A` | `#D4D4D8` |
+| `log-muted` | 日志时间戳、info 行 | `#52525B` | `#A1A1AA` |
+| `log-warning` | 日志 stderr 行 | `#B45309` | `#F59E0B` |
+| `log-error` | 日志 error 行 | `#B91C1C` | `#EF4444` |
 
-日志行配色：命令 `text-accent`，stdout 用 `text-log-fg`，stderr 用 `text-warning`，error 用 `text-error`，info 用 `text-fg-muted`。
+日志行配色：命令 `text-accent`，stdout 用 `text-log-fg`，stderr 用 `text-log-warning`，error 用 `text-log-error`，info 与时间戳用 `text-log-muted`（每类在两种主题下对比度均不低于 4.5:1）。
+
+部分浅色稿直接使用浅色表面类，而不是日志令牌：`02`、`04`、`05`、`06`、`08` 的 HTML 仍声明旧值 `log-bg: #18181B`、`log-fg: #E4E4E7`；`01`、`02`、`03`（浅色）、`04`、`05`、`06`、`08` 未声明 `log-muted`、`log-warning`、`log-error`。实现以表中值为准。
+
 对话框遮罩：`bg-black/40`（`rgba(0,0,0,0.4)`）。
 macOS 红绿灯：`#FF5F56`（描边 `#E0443E`）、`#FFBD2E`（描边 `#DEA123`）、`#27C93F`。
 
@@ -106,10 +114,14 @@ macOS 红绿灯：`#FF5F56`（描边 `#E0443E`）、`#FFBD2E`（描边 `#DEA123`
 - 日志面板高度：140px（`h-[140px]`）。
 - 状态栏高度：28px（`h-7`）。
 - 表格行：36px（`h-9`）。按钮：32px（`h-8`），小按钮 28px（`h-7`）。
-- 对话框宽度：600px（导入确认）、640px（推送确认）。新建工作区约 480px。
+- 对话框宽度：600px（导入确认）、640px（推送确认）、520px（新建工作区）。
 - 阴影：卡片不加阴影或用 `shadow-sm`；对话框用 `shadow-xl` / `shadow-2xl`。
 
 ## 已知偏差
 
-- `05-return-export` 的侧边栏是 `w-56`（224px），其他页面是 220px。实现时统一用 220px。
-- 由 Stitch 生成的窗口标题栏写成 `v3.2.0`，设置页的当前版本是 3.0.0。以产品版本为准。
+- `02-intranet-returns` 的列表文件名在截图中被截断。
+- `04-workspaces` 在标题旁及下方重复显示工作区根目录；`EXTRANET` 标签放在了主工作区行，而不是页标题旁。
+- `05-return-export` 的截图为 5120×4096，窗口外留白较多。
+- `06-settings` 的提交身份控件没有分别显示「姓名」「邮箱」标签；折叠日志标题旁显示了 `terminal` 图标的文本；HTML `<title>` 仍为 `GOS 离线同步 v3.2.0`（窗口内不显示，产品版本以应用为准）。
+- `08-push-confirm` 的背景页仍显示旧版回传详情中的 SHA 和分支处理状态。
+- 以上偏差只影响示例呈现，不新增产品功能；实现按应用规格与本表令牌验收。

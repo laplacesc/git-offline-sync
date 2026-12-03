@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import type { AppConfig, Environment, Project } from "@/bindings";
 import { TooltipProvider } from "@/ui";
+import { creatingProject } from "@/app/nav";
 import { operation, queryClient, toasts } from "@/app/runtime";
 
 export type Handler = (args: Record<string, unknown>) => unknown;
@@ -32,6 +33,7 @@ export function renderUI(ui: ReactElement) {
 
 export function resetApp() {
   queryClient.clear();
+  creatingProject.set(null);
   operation.set({ id: null, label: null });
   toasts.set([]);
 }

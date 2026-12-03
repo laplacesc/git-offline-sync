@@ -1,19 +1,22 @@
-import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { FolderOpen } from "lucide-react";
-import type { PackageEntry } from "@/bindings";
+import { commands, type PackageEntry } from "@/bindings";
 import { Badge, Button, Mono, Td, Th, Table, Tooltip, type Tone } from "@/ui";
 import { errorText, formatSize, formatTime, kindLabel, shortSeries } from "@/lib/format";
 import { toast } from "@/app/runtime";
 
 export const kindTone = { full: "warning", incr: "accent", back: "info" } as const satisfies Record<string, Tone>;
 
-/** 在文件管理器中打开目录（或选中文件）。 */
-export function revealPath(path: string, file = false) {
-  const action = file ? revealItemInDir(path) : openPath(path);
-  void action.catch((e) => toast("error", `无法打开 ${path}`, errorText(e)));
+/** 在文件管理器中打开项目内的目录（或选中文件）；路径范围由后端校验。 */
+export function revealPath(projectId: string, path: string, file = false) {
+  void commands.openPath(projectId, path, file).catch((e) => toast("error", `无法打开 ${path}`, errorText(e)));
 }
 
-export function PathLine({ label, path }: { label: string; path: string }) {
+/** 在设置中选择的终端里打开项目内的目录。 */
+export function openTerminal(projectId: string, path: string) {
+  void commands.openTerminal(projectId, path).catch((e) => toast("error", "无法打开终端", errorText(e)));
+}
+
+export function PathLine({ projectId, label, path }: { projectId: string; label: string; path: string }) {
   return (
     <div className="space-y-1">
       <p className="text-label text-fg-secondary">{label}</p>
@@ -22,7 +25,7 @@ export function PathLine({ label, path }: { label: string; path: string }) {
           {path}
         </Mono>
         <Tooltip content="在文件管理器中打开">
-          <Button size="icon" variant="ghost" aria-label={`打开 ${label}`} onClick={() => revealPath(path)}>
+          <Button size="icon" variant="ghost" aria-label={`打开 ${label}`} onClick={() => revealPath(projectId, path)}>
             <FolderOpen />
           </Button>
         </Tooltip>
@@ -41,7 +44,7 @@ export function Stat({ label, value, mono }: { label: string; value: React.React
 }
 
 /** 传输目录中的包（导出记录）。 */
-export function PackageTable({ entries, empty }: { entries: PackageEntry[]; empty: string }) {
+export function PackageTable({ projectId, entries, empty }: { projectId: string; entries: PackageEntry[]; empty: string }) {
   if (!entries.length) return <p className="px-4 py-6 text-center text-body text-fg-muted">{empty}</p>;
   return (
     <Table>
@@ -59,7 +62,7 @@ export function PackageTable({ entries, empty }: { entries: PackageEntry[]; empt
         {entries.map((e) => (
           <tr key={e.file} className="hover:bg-muted/50">
             <Td>
-              <button type="button" className="font-mono hover:text-accent hover:underline" onClick={() => revealPath(e.path, true)}>
+              <button type="button" className="font-mono hover:text-accent hover:underline" onClick={() => revealPath(projectId, e.path, true)}>
                 {e.file}
               </button>
               {e.problem ? <p className="text-caption text-error">{e.problem}</p> : null}
