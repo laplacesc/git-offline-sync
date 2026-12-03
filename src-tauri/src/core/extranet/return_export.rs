@@ -7,7 +7,7 @@ use specta::Type;
 
 use super::dev_repo;
 use super::mirror_import::{require_mirror, state_path};
-use super::workspace::{self, Backend};
+use super::workspace;
 use crate::args;
 use crate::core::error::{invalid, Result};
 use crate::core::git::{bundle, repo, CommitInfo, Git};
@@ -27,6 +27,8 @@ pub struct ReturnBranch {
     pub workspace: Option<String>,
     /// ovnfs 工作区里还有尚未收回的提交。
     pub unharvested: u32,
+    /// 要收回的工作区；外部 checkout 按 ID 定位。
+    pub harvest_target: Option<workspace::WorkspaceRef>,
 }
 
 fn journal_path(mirror: &Path) -> PathBuf {
@@ -49,43 +51,87 @@ fn new_commits(g: &Git, dev: &Path, branch: &str) -> Result<u32> {
     .unwrap_or(0))
 }
 
-/// 有新提交的本地分支。
+/// 有新提交或尚未收回的分支；`all` 也包含其他本地分支。
 pub fn branches(
     g: &Git,
     dev: &Path,
     mainline: &str,
     ovnfs: Option<&Ovnfs>,
+    all: bool,
 ) -> Result<Vec<ReturnBranch>> {
+    let targets = workspace::ovnfs_targets(g, dev, ovnfs)?;
     let records = workspace::records(g, dev)?;
-    let alive = ovnfs.map(|o| o.list()).transpose()?;
     let main_branch = repo::current_branch(g, dev);
     let mut out = Vec::new();
-    for name in repo::list_refs(g, dev, &["refs/heads"])?.into_keys() {
-        let branch = name.trim_start_matches("refs/heads/").to_string();
-        let record = records.iter().find(|r| r.branch == branch);
-        let unharvested = match (record, &alive) {
-            (Some(r), Some(list))
-                if r.backend == Backend::Ovnfs
-                    && list.iter().any(|c| Some(&c.id) == r.checkout_id.as_ref()) =>
-            {
-                workspace::unharvested(g, dev, r)?.0
+    // 开发仓库的本地分支，加上只存在于 ovnfs checkout 中的分支（尚未收回过）。
+    let mut names: std::collections::BTreeMap<String, bool> =
+        repo::list_refs(g, dev, &["refs/heads"])?
+            .into_keys()
+            .map(|r| (r["refs/heads/".len()..].to_string(), true))
+            .collect();
+    for branch in targets.iter().filter_map(|t| t.branch.as_ref()) {
+        if !names.contains_key(branch) {
+            names.insert(branch.clone(), false);
+        }
+    }
+    for (branch, local) in names {
+        let name = format!("refs/heads/{branch}");
+        let mut target = None;
+        let mut unharvested = 0;
+        for t in targets
+            .iter()
+            .filter(|t| t.branch.as_deref() == Some(branch.as_str()))
+        {
+            target = target.or(Some(t));
+            let count = workspace::unharvested(g, dev, t)?.map_or(0, |(n, _)| n);
+            if count > 0 {
+                target = Some(t);
+                unharvested = count;
+                break;
             }
-            _ => 0,
+        }
+        let commits = if local {
+            new_commits(g, dev, &branch)?
+        } else {
+            0
         };
-        let commits = new_commits(g, dev, &branch)?;
-        if commits == 0 && unharvested == 0 {
+        if !(all && local || commits > 0 || unharvested > 0) {
             continue;
         }
-        let workspace = record.map(|r| r.name.clone()).or_else(|| {
-            (main_branch.as_deref() == Some(branch.as_str())).then(|| "开发仓库".to_string())
+        let harvest_target = target.filter(|_| unharvested > 0).map(|t| {
+            if t.external {
+                workspace::WorkspaceRef::External {
+                    checkout_id: t.id.clone(),
+                }
+            } else {
+                workspace::WorkspaceRef::Recorded {
+                    name: t.name.clone(),
+                }
+            }
         });
+        let workspace = target
+            .map(|t| t.name.clone())
+            .or_else(|| {
+                records
+                    .iter()
+                    .find(|r| r.branch == branch)
+                    .map(|r| r.name.clone())
+            })
+            .or_else(|| {
+                (main_branch.as_deref() == Some(branch.as_str())).then(|| "开发仓库".to_string())
+            });
         out.push(ReturnBranch {
             base: workspace::base_of(g, dev, &branch).unwrap_or_else(|| mainline.to_string()),
-            head: repo::last_commit(g, dev, &name),
+            head: if local {
+                repo::last_commit(g, dev, &name)
+            } else {
+                None
+            },
             branch,
             commits,
             workspace,
             unharvested,
+            harvest_target,
         });
     }
     Ok(out)

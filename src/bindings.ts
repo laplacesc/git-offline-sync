@@ -13,8 +13,12 @@ export const commands = {
 	activeOperation: (options?: InvokeOptions) => __TAURI_INVOKE<OperationChanged_Serialize>("active_operation", undefined, options),
 	/**  取消当前变更操作；原操作完成前仍占用执行槽。 */
 	cancelOperation: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("cancel_operation", { id }, options),
-	/**  在终端中打开目录。 */
-	openTerminal: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_terminal", { path }, options),
+	/**  在文件管理器中打开目录，或定位文件（`reveal`）。 */
+	openPath: (projectId: string, path: string, reveal: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_path", { projectId, path, reveal }, options),
+	/**  在所选终端中打开目录。 */
+	openTerminal: (projectId: string, path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_terminal", { projectId, path }, options),
+	/**  终端选项：系统默认对应的终端与本平台预设的安装情况。 */
+	terminalOptions: (options?: InvokeOptions) => __TAURI_INVOKE<TerminalOptions>("terminal_options", undefined, options),
 	intranetOverview: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<IntranetOverview_Serialize>("intranet_overview", { projectId }, options),
 	createMirror: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<MirrorStatus_Serialize>("create_mirror", { projectId }, options),
 	fetchMirror: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<MirrorStatus_Serialize>("fetch_mirror", { projectId }, options),
@@ -30,14 +34,14 @@ export const commands = {
 	previewImport: (projectId: string, file: string, options?: InvokeOptions) => __TAURI_INVOKE<ImportPreview_Serialize>("preview_import", { projectId, file }, options),
 	importPackage: (projectId: string, file: string, confirmation: ImportConfirmation_Deserialize | null, options?: InvokeOptions) => __TAURI_INVOKE<ImportResult_Serialize>("import_package", { projectId, file, confirmation }, options),
 	syncDevRepo: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<DevRepoStatus_Serialize>("sync_dev_repo", { projectId }, options),
-	returnBranches: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<ReturnBranch_Serialize[]>("return_branches", { projectId }, options),
+	returnBranches: (projectId: string, all: boolean, options?: InvokeOptions) => __TAURI_INVOKE<ReturnBranch_Serialize[]>("return_branches", { projectId, all }, options),
 	exportReturn: (projectId: string, branches: string[], options?: InvokeOptions) => __TAURI_INVOKE<ReturnExport>("export_return", { projectId, branches }, options),
 	listWorkspaces: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<WorkspaceStatus_Serialize[]>("list_workspaces", { projectId }, options),
 	branchOptions: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<BranchOptions>("branch_options", { projectId }, options),
 	createWorkspace: (projectId: string, request: CreateWorkspace, options?: InvokeOptions) => __TAURI_INVOKE<WorkspaceStatus_Serialize>("create_workspace", { projectId, request }, options),
-	refreshWorkspace: (projectId: string, name: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("refresh_workspace", { projectId, name }, options),
-	harvestWorkspace: (projectId: string, name: string, options?: InvokeOptions) => __TAURI_INVOKE<HarvestOutcome_Serialize>("harvest_workspace", { projectId, name }, options),
-	removeWorkspace: (projectId: string, name: string, confirmed: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_workspace", { projectId, name, confirmed }, options),
+	refreshWorkspace: (projectId: string, target: WorkspaceRef, options?: InvokeOptions) => __TAURI_INVOKE<null>("refresh_workspace", { projectId, target }, options),
+	harvestWorkspace: (projectId: string, target: WorkspaceRef, expectedBranch: string | null, options?: InvokeOptions) => __TAURI_INVOKE<HarvestOutcome_Serialize>("harvest_workspace", { projectId, target, expectedBranch }, options),
+	removeWorkspace: (projectId: string, target: WorkspaceRef, confirmed: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_workspace", { projectId, target, confirmed }, options),
 };
 
 /** Events */
@@ -55,6 +59,8 @@ export type AppConfig_Deserialize = {
 	gitPath?: string | null,
 	ovnfsPath?: string | null,
 	theme: Theme,
+	/**  “在终端中打开”使用的终端；系统默认时不写入文件。 */
+	terminal?: Terminal,
 };
 
 export type AppConfig_Serialize = {
@@ -63,6 +69,8 @@ export type AppConfig_Serialize = {
 	gitPath: string | null,
 	ovnfsPath: string | null,
 	theme: Theme,
+	/**  “在终端中打开”使用的终端；系统默认时不写入文件。 */
+	terminal?: Terminal,
 };
 
 /**  IPC 层统一错误：前端按 `kind` 决定展示方式。 */
@@ -671,6 +679,8 @@ export type ReturnBranch_Deserialize = {
 	workspace?: string | null,
 	/**  ovnfs 工作区里还有尚未收回的提交。 */
 	unharvested: number,
+	/**  要收回的工作区；外部 checkout 按 ID 定位。 */
+	harvestTarget?: WorkspaceRef | null,
 };
 
 export type ReturnBranch_Serialize = {
@@ -683,6 +693,8 @@ export type ReturnBranch_Serialize = {
 	workspace: string | null,
 	/**  ovnfs 工作区里还有尚未收回的提交。 */
 	unharvested: number,
+	/**  要收回的工作区；外部 checkout 按 ID 定位。 */
+	harvestTarget: WorkspaceRef | null,
 };
 
 export type ReturnExport = {
@@ -699,18 +711,49 @@ export type Side = {
 	role: "extranet",
 } & ExtranetSide;
 
+/**  设置中选择的终端；缺省为系统默认。 */
+export type Terminal = { kind: "system" } | { kind: "preset"; id: string } | 
+/**  自定义程序；`args` 中的 `{dir}` 替换为目标目录。 */
+{ kind: "custom"; path: string; args: string[] };
+
+export type TerminalOptions = {
+	/**  “系统默认”实际使用的终端名称。 */
+	system: string,
+	presets: TerminalPreset[],
+};
+
+export type TerminalPreset = {
+	id: string,
+	name: string,
+	/**  本机已安装。 */
+	available: boolean,
+};
+
 export type Theme = "system" | "light" | "dark";
 
 export type Verdict = { verdict: "next" } | { verdict: "imported" } | { verdict: "gap"; missing: number[] } | { verdict: "needsConfirm"; reason: ConfirmReason } | { verdict: "rejected"; reason: string };
+
+/**  列表项的来源。 */
+export type WorkspaceKind = 
+/**  开发仓库的主工作树，不可删除。 */
+"main" | 
+/**  应用创建并记录的工作区。 */
+"recorded" | 
+/**  应用外创建、源目录为开发仓库的 ovnfs checkout：只能收回和刷新。 */
+"external";
+
+/**  工作区命令的操作对象：记录的工作区按名称，外部 checkout 按 ovnfs ID。 */
+export type WorkspaceRef = { kind: "recorded"; name: string } | { kind: "external"; checkoutId: string };
 
 export type WorkspaceStatus = WorkspaceStatus_Serialize | WorkspaceStatus_Deserialize;
 
 export type WorkspaceStatus_Deserialize = {
 	name: string,
+	kind: WorkspaceKind,
 	backend: Backend,
 	path: string,
-	/**  开发仓库的主工作树，不可删除。 */
-	main: boolean,
+	/**  ovnfs checkout ID（ovnfs 工作区与外部 checkout）。 */
+	checkoutId?: string | null,
 	/**  记录的分支；主工作树为当前分支。 */
 	branch?: string | null,
 	/**  目录中实际检出的分支（与记录不同说明用户切换过）。 */
@@ -732,10 +775,11 @@ export type WorkspaceStatus_Deserialize = {
 
 export type WorkspaceStatus_Serialize = {
 	name: string,
+	kind: WorkspaceKind,
 	backend: Backend,
 	path: string,
-	/**  开发仓库的主工作树，不可删除。 */
-	main: boolean,
+	/**  ovnfs checkout ID（ovnfs 工作区与外部 checkout）。 */
+	checkoutId: string | null,
 	/**  记录的分支；主工作树为当前分支。 */
 	branch: string | null,
 	/**  目录中实际检出的分支（与记录不同说明用户切换过）。 */

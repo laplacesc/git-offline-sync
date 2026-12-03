@@ -2,7 +2,7 @@
 //!
 //! 只使用 `new` / `ls` / `rm`；提交通过 `git fetch` 收回，从不使用 `ovnfs land/apply`。
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::{Backend, Ctx, Record};
 use crate::args;
@@ -83,12 +83,61 @@ pub fn alive(list: &[Checkout], r: &Record) -> bool {
         .any(|c| Some(&c.id) == r.checkout_id.as_ref() && Path::new(&c.path).is_dir())
 }
 
-/// 让 checkout 中的 `origin/*` 和标签与开发仓库一致；不动分支、暂存区和文件。
-pub fn refresh(g: &Git, dev: &Path, r: &Record) -> Result<()> {
-    let dir = Path::new(&r.path);
-    if !dir.is_dir() {
-        return invalid(format!("工作区 {} 的目录已不存在", r.name));
+/// 收回、刷新与未收回统计的对象：应用创建的 ovnfs 工作区或外部 checkout。
+#[derive(Debug, Clone)]
+pub struct Target {
+    /// 工作区名称或外部 checkout 的 ovnfs 名称。
+    pub name: String,
+    pub external: bool,
+    pub dir: PathBuf,
+    /// 收回的分支：工作区为记录的分支，外部 checkout 为当前检出的分支（分离 HEAD 时为空）。
+    pub branch: Option<String>,
+    /// ovnfs checkout ID，用于临时引用名。
+    pub id: String,
+}
+
+impl Target {
+    pub fn recorded(r: &Record) -> Self {
+        Target {
+            name: r.name.clone(),
+            external: false,
+            dir: PathBuf::from(&r.path),
+            branch: Some(r.branch.clone()),
+            id: r.checkout_id.clone().unwrap_or_else(|| r.name.clone()),
+        }
     }
+
+    pub fn external(g: &Git, c: &Checkout) -> Self {
+        let dir = PathBuf::from(&c.path);
+        Target {
+            name: c.name.clone(),
+            external: true,
+            branch: repo::current_branch(g, &dir),
+            dir,
+            id: c.id.clone(),
+        }
+    }
+
+    fn label(&self) -> String {
+        if self.external {
+            format!("外部 checkout {}", self.name)
+        } else {
+            format!("工作区 {}", self.name)
+        }
+    }
+
+    fn existing_dir(&self) -> Result<&Path> {
+        if self.dir.is_dir() {
+            Ok(&self.dir)
+        } else {
+            invalid(format!("{} 的目录已不存在", self.label()))
+        }
+    }
+}
+
+/// 让 checkout 中的 `origin/*` 和标签与开发仓库一致；不动分支、暂存区和文件。
+pub fn refresh(g: &Git, dev: &Path, t: &Target) -> Result<()> {
+    let dir = t.existing_dir()?;
     g.run(
         dir,
         args![
@@ -102,7 +151,7 @@ pub fn refresh(g: &Git, dev: &Path, r: &Record) -> Result<()> {
             "+refs/tags/*:refs/tags/*"
         ],
     )?;
-    g.info(format!("已刷新工作区 {} 的基线", r.name));
+    g.info(format!("已刷新{}的基线", t.label()));
     Ok(())
 }
 
@@ -116,37 +165,45 @@ fn count_not_origin(g: &Git, dir: &Path, head: &str) -> Result<u32> {
     .unwrap_or(0))
 }
 
-/// (尚未收回的提交数, 开发仓库分支是否有工作区没有的提交)。
-pub fn unharvested(g: &Git, dev: &Path, r: &Record) -> Result<(u32, bool)> {
-    let dir = Path::new(&r.path);
-    let Ok(head) = repo::rev_parse(g, dir, &format!("refs/heads/{}", r.branch)) else {
-        return Ok((0, false));
+/// (尚未收回的提交数, 开发仓库分支是否有工作区没有的提交)；没有分支时为 `None`。
+pub fn unharvested(g: &Git, dev: &Path, t: &Target) -> Result<Option<(u32, bool)>> {
+    let Some(branch) = &t.branch else {
+        return Ok(None);
     };
-    match repo::rev_parse(g, dev, &format!("refs/heads/{}", r.branch)).ok() {
-        Some(d) if d == head => Ok((0, false)),
-        Some(d) if repo::rev_exists(g, dir, &d) => Ok((
-            repo::count_commits(g, dir, &format!("{d}..{head}"))?,
-            !repo::is_ancestor(g, dir, &d, &head)?,
-        )),
-        // 开发仓库分支的提交不在工作区里：已分叉。
-        Some(_) => Ok((count_not_origin(g, dir, &head)?, true)),
-        None => Ok((count_not_origin(g, dir, &head)?, false)),
-    }
+    let dir = t.dir.as_path();
+    let Some(head) = repo::resolve(g, dir, &format!("refs/heads/{branch}")) else {
+        return Ok(Some((0, false)));
+    };
+    Ok(Some(
+        match repo::resolve(g, dev, &format!("refs/heads/{branch}")) {
+            Some(d) if d == head => (0, false),
+            Some(d) if repo::rev_exists(g, dir, &d) => (
+                repo::count_commits(g, dir, &format!("{d}..{head}"))?,
+                !repo::is_ancestor(g, dir, &d, &head)?,
+            ),
+            // 开发仓库分支的提交不在工作区里：已分叉。
+            Some(_) => (count_not_origin(g, dir, &head)?, true),
+            None => (count_not_origin(g, dir, &head)?, false),
+        },
+    ))
 }
 
-pub fn harvest(g: &Git, dev: &Path, r: &Record) -> Result<HarvestOutcome> {
-    let dir = Path::new(&r.path);
-    if !dir.is_dir() {
-        return invalid(format!("工作区 {} 的目录已不存在", r.name));
-    }
+pub fn harvest(g: &Git, dev: &Path, t: &Target) -> Result<HarvestOutcome> {
+    let dir = t.existing_dir()?;
+    let Some(branch) = &t.branch else {
+        return conflict(format!(
+            "{} 未检出分支，请先在 checkout 中切换到分支再收回",
+            t.label()
+        ));
+    };
     let uncommitted = repo::worktree_changes(g, dir)?.len() as u32;
-    let new = repo::rev_parse(g, dir, &format!("refs/heads/{}", r.branch))?;
-    let target = format!("refs/heads/{}", r.branch);
-    let heads = refs::unoccupied_heads(g, dev, &r.branch)?;
-    let old = repo::rev_parse(g, dev, &target).ok();
+    let new = repo::rev_parse(g, dir, &format!("refs/heads/{branch}"))?;
+    let target = format!("refs/heads/{branch}");
+    let heads = refs::unoccupied_heads(g, dev, branch)?;
+    let old = repo::resolve(g, dev, &target);
     if old.as_deref() == Some(new.as_str()) {
         return Ok(HarvestOutcome {
-            branch: r.branch.clone(),
+            branch: branch.clone(),
             old,
             new,
             commits: 0,
@@ -154,7 +211,7 @@ pub fn harvest(g: &Git, dev: &Path, r: &Record) -> Result<HarvestOutcome> {
         });
     }
     // 先取到私有引用，核对后再用 CAS 更新分支。
-    let temp = format!("refs/offline-sync/harvest/{}", r.name);
+    let temp = format!("refs/offline-sync/harvest/{}", t.id);
     g.run(
         dev,
         args![
@@ -173,8 +230,7 @@ pub fn harvest(g: &Git, dev: &Path, r: &Record) -> Result<HarvestOutcome> {
         if let Some(old) = &old {
             if !repo::is_ancestor(g, dev, old, &new)? {
                 return conflict(format!(
-                    "开发仓库的 {} 有工作区中没有的提交，已拒绝收回；请先在工作区中整合这些提交",
-                    r.branch
+                    "开发仓库的 {branch} 有工作区中没有的提交，已拒绝收回；请先在工作区中整合这些提交"
                 ));
             }
         }
@@ -189,7 +245,7 @@ pub fn harvest(g: &Git, dev: &Path, r: &Record) -> Result<HarvestOutcome> {
         }];
         refs::with_locked_heads(g, &heads, &|| refs::apply(g, dev, &update, &|| Ok(())))?;
         Ok(HarvestOutcome {
-            branch: r.branch.clone(),
+            branch: branch.clone(),
             old: old.clone(),
             new: new.clone(),
             commits,
@@ -199,8 +255,9 @@ pub fn harvest(g: &Git, dev: &Path, r: &Record) -> Result<HarvestOutcome> {
     let _ = g.query(dev, args!["update-ref", "-d", &temp]);
     let out = result?;
     g.info(format!(
-        "已收回工作区 {} 的 {} 个提交到 {}",
-        r.name, out.commits, r.branch
+        "已收回{} 的 {} 个提交到 {branch}",
+        t.label(),
+        out.commits
     ));
     Ok(out)
 }

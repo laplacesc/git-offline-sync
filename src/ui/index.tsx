@@ -166,7 +166,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, d
   );
 }
 
-export function Select({ value, onChange, options, label, id, disabled, placeholder }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; label?: string; id?: string; disabled?: boolean; placeholder?: string }) {
+export function Select({ value, onChange, options, label, id, disabled, placeholder }: { value: string; onChange: (v: string) => void; options: { value: string; label: string; disabled?: boolean }[]; label?: string; id?: string; disabled?: boolean; placeholder?: string }) {
   return (
     <SelectPrimitive.Root value={value} onValueChange={onChange} disabled={disabled}>
       <SelectPrimitive.Trigger
@@ -180,13 +180,14 @@ export function Select({ value, onChange, options, label, id, disabled, placehol
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
       <SelectPrimitive.Portal>
-        <SelectPrimitive.Content position="popper" sideOffset={4} className="z-50 max-h-72 min-w-(--radix-select-trigger-width) overflow-hidden rounded-lg border border-border bg-card shadow-lg">
+        <SelectPrimitive.Content position="popper" sideOffset={4} className="z-50 max-h-[min(18rem,var(--radix-select-content-available-height))] min-w-(--radix-select-trigger-width) overflow-y-auto rounded-lg border border-border bg-card shadow-lg">
           <SelectPrimitive.Viewport className="p-1">
             {options.map((o) => (
               <SelectPrimitive.Item
                 key={o.value}
                 value={o.value}
-                className="flex h-8 cursor-default items-center justify-between gap-2 rounded px-2 text-body outline-none data-highlighted:bg-muted data-[state=checked]:text-accent"
+                disabled={o.disabled}
+                className="flex h-8 cursor-default items-center justify-between gap-2 rounded px-2 text-body outline-none data-highlighted:bg-muted data-disabled:text-fg-muted data-[state=checked]:text-accent"
               >
                 <SelectPrimitive.ItemText>{o.label}</SelectPrimitive.ItemText>
                 <SelectPrimitive.ItemIndicator>

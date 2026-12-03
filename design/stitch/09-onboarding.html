@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-
-<html lang="zh-CN"><head>
+<html lang="zh-CN">
+<head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>Git 离线同步 - 内网概览</title>
+<title>首次引导 / 空状态 - Git 离线同步</title>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
@@ -36,8 +36,11 @@
             'error-bg': '#FEF2F2',
             'info': '#0284C7',
             'info-bg': '#F0F9FF',
-            'log-bg': '#18181B',
-            'log-fg': '#E4E4E7'
+            'log-bg': '#F4F4F5',
+            'log-fg': '#27272A',
+            'log-muted': '#52525B',
+            'log-warning': '#B45309',
+            'log-error': '#B91C1C'
           },
           fontFamily: {
             sans: ['Inter', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
@@ -58,10 +61,9 @@
           }
         }
       }
-    }
+    };
   </script>
 <style>
-    /* Custom scrollbar for developer console feel */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -83,234 +85,172 @@
       max-height: 760px;
     }
   </style>
-<meta content="web_dashboard" name="shell-type"/></head>
+<meta content="web_dashboard" name="shell-type"/>
+</head>
 <body class="bg-border-strong flex items-center justify-center min-h-screen p-4 font-sans text-body text-fg antialiased select-none">
 <!-- Desktop App Window Frame (1200x760) -->
-<div class="app-window bg-card rounded-lg border border-border shadow-2xl flex flex-col overflow-hidden relative">
-<!-- macOS Title Bar Drag Strip (28px) -->
-<div class="h-7 bg-muted border-b border-border px-3 flex items-center shrink-0 justify-between select-none">
-<div class="flex items-center space-x-2">
-<div class="w-3 h-3 rounded-full bg-[#FF5F56] border border-[#E0443E]"></div>
-<div class="w-3 h-3 rounded-full bg-[#FFBD2E] border border-[#DEA123]"></div>
-<div class="w-3 h-3 rounded-full bg-[#27C93F] border border-[#1AAB29]"></div>
-</div>
-<div class="text-caption font-medium text-fg-muted font-mono tracking-tight">Git 离线同步 v3.2.0 — platform-core</div>
-<div class="w-12"></div>
-</div>
-<!-- Main Body: Sidebar + Main Content -->
-<div class="flex flex-1 overflow-hidden">
-<!-- Left Sidebar (220px, bg #F4F4F5) -->
-<aside class="w-[220px] bg-sidebar border-r border-border flex flex-col justify-between shrink-0">
-<div class="p-3">
-<!-- Project Switcher Button -->
-<button class="w-full bg-card hover:bg-muted border border-border rounded-lg px-2.5 py-1.5 flex items-center justify-between text-left transition shadow-sm">
-<div class="flex flex-col min-w-0 pr-1">
-<div class="flex items-center gap-1.5">
-<span class="font-semibold text-fg truncate text-label">平台核心</span>
-<span class="px-1.5 py-0.5 text-caption font-medium bg-accent-subtle text-accent border border-accent/20 rounded-sm">内网</span>
-</div>
-<span class="text-caption text-fg-muted font-mono truncate">platform-core</span>
-</div>
-<i class="fa-solid fa-chevron-up-down text-fg-muted text-[10px] shrink-0"></i>
-</button>
-<!-- Navigation Links -->
-<nav class="mt-4 space-y-1">
-<!-- Active: 概览 -->
-<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded bg-card text-accent font-medium shadow-sm border border-border" href="#">
-<i class="fa-solid fa-table-cells-large text-body w-4 text-center"></i>
-<span class="text-body">概览</span>
-</a>
-<!-- 回传 -->
-<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded text-fg-secondary hover:text-fg hover:bg-muted transition font-normal" href="#">
-<i class="fa-solid fa-inbox text-body w-4 text-center text-fg-secondary"></i>
-<span class="text-body">回传</span>
-<span class="ml-auto text-caption bg-border text-fg-secondary px-1.5 rounded-full font-mono">0</span>
-</a>
-<!-- 设置 -->
-<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded text-fg-secondary hover:text-fg hover:bg-muted transition font-normal" href="#">
-<i class="fa-solid fa-gear text-body w-4 text-center text-fg-secondary"></i>
-<span class="text-body">设置</span>
-</a>
-</nav>
-</div>
-<!-- Sidebar Footer Status info -->
-<div class="p-3 border-t border-border text-caption text-fg-secondary flex items-center justify-between">
-<span class="flex items-center gap-1.5">
-<span class="w-2 h-2 rounded-full bg-success"></span>
-<span>节点服务正常</span>
-</span>
-<span class="font-mono text-fg-muted text-caption">10.8.0.24</span>
-</div>
-</aside>
-<!-- Main Content Area (bg #FAFAFA) -->
-<main class="flex-1 bg-app flex flex-col overflow-hidden"><div class="flex flex-col w-full flex-1 justify-between overflow-hidden">
-<!-- Main Onboarding & Secondary State Area -->
-<div class="flex-1 overflow-y-auto px-8 py-6 flex flex-col items-center justify-center">
-<div class="w-full max-w-[680px] flex flex-col items-center">
-<!-- App Mark -->
-<div class="w-11 h-11 rounded-lg bg-accent text-on-accent flex items-center justify-center shadow-sm mb-4">
-<span class="material-symbols-outlined text-[24px]">account_tree</span>
-</div>
-<!-- Title & Subtitle -->
-<h1 class="text-page font-semibold text-fg tracking-tight text-center">
-        欢迎使用 Git 离线同步
-      </h1>
-<p class="text-body text-fg-secondary text-center mt-1.5 max-w-[460px] leading-relaxed">
-        通过移动介质在内网 GitLab 与外网开发机之间同步 Git 仓库。先选择这台电脑的角色，创建第一个项目。
-      </p>
-<!-- Role Selection Cards -->
-<div class="grid grid-cols-2 gap-4 w-full max-w-[656px] mt-6">
-<!-- Card 1: 内网 -->
-<div class="group bg-card rounded-lg p-5 border border-border shadow-sm flex flex-col justify-between">
-<div>
-<div class="flex items-center justify-between mb-3">
-<div class="w-9 h-9 rounded-lg bg-accent-subtle text-accent flex items-center justify-center">
-<span class="material-symbols-outlined text-[20px]">dns</span>
-</div>
-<span class="text-caption font-medium px-2 py-0.5 rounded-sm bg-accent-subtle text-accent border border-accent/20">
-                内网端
+<div class="app-window bg-card rounded-xl border border-border shadow-2xl flex flex-col overflow-hidden relative">
+  <!-- macOS Title Bar (28px) -->
+  <div class="h-7 bg-muted border-b border-border px-3 flex items-center shrink-0 justify-between select-none">
+    <div class="flex items-center space-x-2">
+      <div class="w-3 h-3 rounded-full bg-[#FF5F56] border border-[#E0443E]"></div>
+      <div class="w-3 h-3 rounded-full bg-[#FFBD2E] border border-[#DEA123]"></div>
+      <div class="w-3 h-3 rounded-full bg-[#27C93F] border border-[#1AAB29]"></div>
+    </div>
+    <div class="text-caption font-medium text-fg-muted font-mono tracking-tight">Git 离线同步</div>
+    <div class="w-12"></div>
+  </div>
+
+  <!-- Main Body: Sidebar + Main Content -->
+  <div class="flex flex-1 overflow-hidden">
+    <!-- Left Sidebar (220px, bg #F4F4F5) -->
+    <aside class="w-[220px] bg-sidebar border-r border-border flex flex-col justify-between shrink-0">
+      <div class="p-3">
+        <!-- Project Switcher Button showing 未创建项目 -->
+        <button class="w-full bg-card hover:bg-muted border border-border rounded-lg px-2.5 py-1.5 flex items-center justify-between text-left transition shadow-sm" type="button">
+          <div class="flex flex-col min-w-0 pr-1">
+            <span class="font-medium text-fg-muted truncate text-body">未创建项目</span>
+          </div>
+        </button>
+
+        <!-- Navigation Links: ONLY 设置 with 有更新 badge -->
+        <nav class="mt-4 space-y-1">
+          <a class="flex items-center justify-between px-2.5 py-1.5 rounded text-fg-secondary hover:text-fg hover:bg-muted transition font-normal" href="#">
+            <div class="flex items-center gap-2.5">
+              <i class="fa-solid fa-gear text-body w-4 text-center text-fg-secondary"></i>
+              <span class="text-body">设置</span>
+            </div>
+            <span class="text-caption bg-accent text-on-accent px-1.5 py-0.5 rounded-full font-medium leading-none">有更新</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 bg-app flex flex-col overflow-hidden">
+      <div class="flex flex-col w-full flex-1 justify-between overflow-hidden">
+        
+        <!-- Main Onboarding Content (State A) -->
+        <div class="flex-1 overflow-y-auto px-8 py-5 flex flex-col items-center justify-center">
+          <div class="w-full max-w-[680px] flex flex-col items-center">
+            
+            <!-- Header sync icon -->
+            <div class="w-12 h-12 rounded-xl bg-accent text-on-accent flex items-center justify-center shadow-sm mb-3">
+              <span class="material-symbols-outlined text-[24px]">sync_alt</span>
+            </div>
+
+            <!-- Title & Subtitle -->
+            <h1 class="text-page font-semibold text-fg tracking-tight text-center flex items-center justify-center">
+              欢迎使用 Git 离线同步
+              <span class="text-caption px-2 py-0.5 rounded bg-accent-subtle text-accent font-mono font-medium ml-2.5">EXTRANET</span>
+            </h1>
+            <p class="text-body text-fg-secondary text-center mt-1.5 mb-5 max-w-[480px] leading-relaxed">
+              通过移动介质在内网 GitLab 与外网开发机之间同步 Git 仓库。先选择这台电脑的角色，创建第一个项目。
+            </p>
+
+            <!-- Role Selection Cards -->
+            <div class="w-full grid grid-cols-2 gap-4 mb-5">
+              <!-- Left: 内网端 -->
+              <div class="bg-card border border-border rounded-lg p-4 shadow-sm flex flex-col justify-between hover:border-accent/40 transition">
+                <div>
+                  <div class="flex items-center gap-2 mb-2">
+                    <span class="material-symbols-outlined text-[20px] text-accent">dns</span>
+                    <h3 class="text-emphasis font-medium text-fg">内网端</h3>
+                  </div>
+                  <p class="text-body text-fg-secondary leading-relaxed">
+                    这台电脑能访问内网 GitLab：拉取镜像、导出更新包、接收回传并推送。
+                  </p>
+                </div>
+                <button class="mt-4 w-full h-8 px-3 rounded bg-accent hover:bg-accent-hover text-on-accent text-body font-medium transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer" type="button">
+                  <span>创建内网项目</span>
+                  <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+                </button>
+              </div>
+
+              <!-- Right: 外网端 -->
+              <div class="bg-card border border-border rounded-lg p-4 shadow-sm flex flex-col justify-between hover:border-accent/40 transition">
+                <div>
+                  <div class="flex items-center gap-2 mb-2">
+                    <span class="material-symbols-outlined text-[20px] text-fg-secondary">laptop_mac</span>
+                    <h3 class="text-emphasis font-medium text-fg">外网端</h3>
+                  </div>
+                  <p class="text-body text-fg-secondary leading-relaxed">
+                    这台电脑用于开发：导入更新包、管理工作区、导出回传包。
+                  </p>
+                </div>
+                <button class="mt-4 w-full h-8 px-3 rounded bg-card hover:bg-muted border border-border text-fg text-body font-medium transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer" type="button">
+                  <span>创建外网项目</span>
+                  <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Separator & Independent State Board: State B (未找到 Git 时) -->
+            <div class="w-full pt-4 border-t border-border flex flex-col gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-mono font-medium text-fg-muted uppercase tracking-wide">状态示例</span>
+                <span class="text-caption font-medium px-2 py-0.5 rounded bg-muted text-fg-secondary border border-border">未找到 Git 时</span>
+              </div>
+              
+              <!-- Git Missing Warning Card -->
+              <div class="border border-error/30 bg-error-bg/70 rounded-lg p-3.5 flex items-center justify-between gap-3 shadow-sm">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-7 h-7 rounded-full bg-error-bg text-error flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[18px]">error</span>
+                  </div>
+                  <div class="min-w-0">
+                    <h4 class="text-emphasis font-medium text-fg leading-tight">未找到 Git</h4>
+                    <p class="text-body text-fg-secondary mt-0.5 leading-snug">系统 PATH 中没有 Git，请在设置中指定 Git 路径。所有同步操作已禁用。</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button class="h-7 px-2.5 rounded bg-card hover:bg-muted border border-border text-fg text-body font-medium transition-colors shadow-sm flex items-center gap-1 cursor-pointer" type="button">
+                    <span class="material-symbols-outlined text-[14px]">refresh</span>
+                    <span>重新检测</span>
+                  </button>
+                  <button class="h-7 px-2.5 rounded bg-accent hover:bg-accent-hover text-on-accent text-body font-medium transition-colors flex items-center gap-1 cursor-pointer shadow-sm" type="button">
+                    <span class="material-symbols-outlined text-[14px]">settings</span>
+                    <span>打开设置</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Bottom Collapsible Log Panel & Status Bar -->
+        <div class="shrink-0 flex flex-col border-t border-border">
+          <!-- Collapsed Log Header Row (28px) -->
+          <div class="h-7 px-3 bg-muted hover:bg-border transition-colors flex items-center justify-between text-caption font-medium text-fg-secondary select-none">
+            <div class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[14px]">terminal</span>
+              <span>日志</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <button class="text-caption text-fg-muted hover:text-fg transition-colors cursor-pointer" type="button">清空</button>
+              <span class="material-symbols-outlined text-[16px] transition-transform duration-200 cursor-pointer">
+                expand_less
               </span>
-</div>
-<h2 class="text-title font-semibold text-fg mb-1.5">内网</h2>
-<p class="text-label text-fg-secondary leading-relaxed">
-              这台电脑能访问内网 GitLab：拉取镜像、导出增量包、接收回传并推送。
-            </p>
-</div>
-<button class="mt-5 w-full h-8 px-4 rounded bg-accent hover:bg-accent-hover text-on-accent text-body font-medium transition-colors flex items-center justify-center gap-1.5 shadow-sm cursor-pointer" onclick="selectRole('intranet')" type="button">
-<span>创建内网项目</span>
-<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
-</button>
-</div>
-<!-- Card 2: 外网 -->
-<div class="group bg-card rounded-lg p-5 border border-border shadow-sm flex flex-col justify-between">
-<div>
-<div class="flex items-center justify-between mb-3">
-<div class="w-9 h-9 rounded-lg bg-muted text-fg-secondary flex items-center justify-center">
-<span class="material-symbols-outlined text-[20px]">laptop_mac</span>
-</div>
-<span class="text-caption font-medium px-2 py-0.5 rounded-sm bg-muted text-fg-secondary border border-border">
-                外网端
-              </span>
-</div>
-<h2 class="text-title font-semibold text-fg mb-1.5">外网</h2>
-<p class="text-label text-fg-secondary leading-relaxed">
-              这台电脑用于开发：导入增量包、管理工作区、导出回传包。
-            </p>
-</div>
-<button class="mt-5 w-full h-8 px-4 rounded bg-card hover:bg-muted border border-border text-fg text-body font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-sm" onclick="selectRole('extranet')" type="button">
-<span>创建外网项目</span>
-<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
-</button>
-</div>
-</div>
-<!-- Subtle Import Link -->
-<button class="mt-4 text-label text-fg-secondary hover:text-accent transition-colors flex items-center gap-1 cursor-pointer" type="button">
-<span class="material-symbols-outlined text-[15px]">upload_file</span>
-<span>导入已有配置…</span>
-</button>
-<!-- Secondary State Panel: 环境检查失败时 -->
-<div class="w-full max-w-[656px] mt-7 pt-5">
-<div class="flex items-center gap-2 mb-2.5">
-<span class="text-caption font-medium tracking-wider text-fg-muted">
-            环境检查失败时
-          </span>
-<div class="flex-1 h-px bg-border"></div>
-</div>
-<div class="bg-error-bg border border-error/20 rounded-lg p-4 shadow-sm flex items-start gap-3.5">
-<div class="w-8 h-8 rounded-lg bg-error-bg text-error flex items-center justify-center shrink-0 mt-0.5">
-<span class="material-symbols-outlined text-[18px]">cancel</span>
-</div>
-<div class="flex-1 min-w-0">
-<div class="flex items-center justify-between gap-2">
-<h3 class="text-body font-semibold text-fg">未找到 Git</h3>
-<code class="text-caption font-mono px-2 py-0.5 rounded-sm bg-card text-error border border-error/20 shadow-none">
-                which git → not found
-              </code>
-</div>
-<p class="text-label text-fg-secondary mt-1 leading-relaxed">
-              需要 Git 2.40 或更高版本。请安装 Git 后点击重新检测，或在设置中指定 git 可执行文件路径。
-            </p>
-<div class="flex items-center gap-2.5 mt-3">
-<button class="h-8 px-4 rounded bg-accent hover:bg-accent-hover text-on-accent text-body font-medium transition-colors flex items-center gap-1.5 cursor-pointer" id="recheck-btn" onclick="recheckGit()" type="button">
-<span class="material-symbols-outlined text-[15px]" id="recheck-icon">refresh</span>
-<span id="recheck-text">重新检测</span>
-</button>
-<button class="h-8 px-4 rounded bg-card hover:bg-muted border border-border text-fg text-body font-medium transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer" type="button">
-<span class="material-symbols-outlined text-[15px]">download</span>
-<span>下载 Git</span>
-</button>
-</div>
-</div>
-</div>
-</div>
-</div>
-</div>
-<!-- Bottom Collapsible 日志 Panel & Status Bar -->
-<div class="shrink-0 flex flex-col border-t border-border">
-<!-- Collapsible Log Drawer (Hidden by default) -->
-<div class="hidden bg-log-bg px-4 py-2.5 text-caption font-mono text-log-fg max-h-28 overflow-y-auto" id="log-drawer">
-<div class="text-fg-muted">[10:24:01] 初始化环境检测...</div>
-<div class="text-accent">$ git --version</div>
-<div>git version 2.54.0</div>
-</div>
-<!-- Collapsed "日志" Header Row (28px) -->
-<button class="h-7 px-3 bg-muted hover:bg-border transition-colors flex items-center justify-between text-caption font-medium text-fg-secondary cursor-pointer" onclick="toggleLogDrawer()" type="button">
-<div class="flex items-center gap-1.5">
-<span class="material-symbols-outlined text-[14px]">terminal</span>
-<span>日志</span>
-</div>
-<span class="material-symbols-outlined text-[16px] transition-transform duration-200" id="log-chevron">
-        expand_less
-      </span>
-</button>
-<!-- 28px Status Bar -->
-<div class="h-7 px-3 bg-app border-t border-border flex items-center justify-between text-caption text-fg-secondary">
-<div class="flex items-center gap-1.5">
-<span class="w-1.5 h-1.5 rounded-full bg-fg-muted"></span>
-<span id="status-text">空闲</span>
-</div>
-<div class="font-mono text-caption text-fg-muted">Git 2.54.0</div>
-</div>
-</div>
-</div>
-<script>
-  function toggleLogDrawer() {
-    const drawer = document.getElementById('log-drawer');
-    const chevron = document.getElementById('log-chevron');
-    const isHidden = drawer.classList.contains('hidden');
-    if (isHidden) {
-      drawer.classList.remove('hidden');
-      chevron.style.transform = 'rotate(180deg)';
-    } else {
-      drawer.classList.add('hidden');
-      chevron.style.transform = 'rotate(0deg)';
-    }
-  }
+            </div>
+          </div>
 
-  function recheckGit() {
-    const btn = document.getElementById('recheck-btn');
-    const icon = document.getElementById('recheck-icon');
-    const text = document.getElementById('recheck-text');
-    const status = document.getElementById('status-text');
+          <!-- 28px Status Bar -->
+          <div class="h-7 px-3 bg-app border-t border-border flex items-center justify-between text-caption text-fg-secondary">
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+              <span>空闲</span>
+            </div>
+            <div class="flex items-center gap-3 font-mono text-caption text-fg-muted">
+              <span>Git 2.54.0</span>
+              <span>v3.0.0</span>
+            </div>
+          </div>
+        </div>
 
-    icon.classList.add('animate-spin');
-    text.textContent = '检测中…';
-    status.textContent = '正在检测 Git 环境…';
-    btn.disabled = true;
-
-    setTimeout(() => {
-      icon.classList.remove('animate-spin');
-      text.textContent = '重新检测';
-      status.textContent = '空闲';
-      btn.disabled = false;
-    }, 900);
-  }
-
-  function selectRole(role) {
-    const status = document.getElementById('status-text');
-    status.textContent = role === 'intranet' ? '准备创建内网项目…' : '准备创建外网项目…';
-  }
-</script></main>
+      </div>
+    </main>
+  </div>
 </div>
-</div>
-</body></html>
+</body>
+</html>

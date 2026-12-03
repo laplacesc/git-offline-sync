@@ -3,7 +3,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>Git 离线同步 - 内网概览</title>
+<title>Git 离线同步</title>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
@@ -35,8 +35,8 @@
             'error-bg': '#FEF2F2',
             info: '#0284C7',
             'info-bg': '#F0F9FF',
-            'log-bg': '#18181B',
-            'log-fg': '#E4E4E7'
+            'log-bg': '#F4F4F5',
+            'log-fg': '#27272A'
           },
           fontFamily: {
             sans: ['Inter', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
@@ -62,8 +62,8 @@
 <style>
     /* Custom scrollbar for developer console feel */
     ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+      width: 5px;
+      height: 5px;
     }
     ::-webkit-scrollbar-track {
       background: transparent;
@@ -83,9 +83,9 @@
     }
   </style>
 </head>
-<body class="bg-muted flex items-center justify-center min-h-screen p-4 font-sans text-body text-fg antialiased select-none">
+<body class="bg-[#F0F0F2] flex items-center justify-center min-h-screen w-full font-sans text-body text-fg antialiased select-none overflow-hidden">
 <!-- Desktop App Window Frame (1200x760) -->
-<div class="app-window bg-card rounded-lg border border-border shadow-sm flex flex-col overflow-hidden relative">
+<div class="app-window bg-app rounded-lg border border-border shadow-2xl flex flex-col overflow-hidden relative">
 <!-- macOS Title Bar Drag Strip (28px) -->
 <div class="h-7 bg-muted border-b border-border px-3 flex items-center shrink-0 justify-between select-none">
 <div class="flex items-center space-x-2">
@@ -93,20 +93,20 @@
 <div class="w-3 h-3 rounded-full bg-[#FFBD2E] border border-[#DEA123]"></div>
 <div class="w-3 h-3 rounded-full bg-[#27C93F] border border-[#1AAB29]"></div>
 </div>
-<div class="text-caption font-medium text-fg-muted font-mono tracking-tight">Git 离线同步 v3.2.0 — platform-core</div>
+<div class="text-caption font-medium text-fg-secondary tracking-tight">Git 离线同步</div>
 <div class="w-12"></div>
 </div>
 <!-- Main Body: Sidebar + Main Content -->
 <div class="flex flex-1 overflow-hidden">
 <!-- Left Sidebar (220px, bg #F4F4F5) -->
-<aside class="w-[220px] bg-sidebar border-r border-border flex flex-col justify-between shrink-0">
+<aside class="w-[220px] bg-sidebar border-r border-border flex flex-col shrink-0">
 <div class="p-3">
 <!-- Project Switcher Button -->
-<button class="w-full bg-card hover:bg-app border border-border rounded p-2 flex items-center justify-between text-left transition shadow-none">
+<button class="w-full bg-card hover:bg-muted/80 border border-border rounded p-2 flex items-center justify-between text-left transition shadow-xs">
 <div class="flex flex-col min-w-0 pr-1">
-<div class="flex items-center gap-1">
+<div class="flex items-center gap-1.5">
 <span class="font-semibold text-fg truncate text-label">平台核心</span>
-<span class="px-1.5 py-0.5 text-caption font-medium bg-accent-subtle text-accent border border-border rounded-sm">内网</span>
+<span class="px-1.5 py-0.2 text-[10px] leading-4 font-medium bg-accent-subtle text-accent rounded-sm">内网</span>
 </div>
 <span class="text-caption text-fg-secondary font-mono truncate">platform-core</span>
 </div>
@@ -115,167 +115,132 @@
 <!-- Navigation Links -->
 <nav class="mt-4 space-y-1">
 <!-- Active: 概览 -->
-<a class="flex items-center gap-2 px-2 py-1.5 rounded bg-card text-accent font-medium border border-border" href="#">
+<a class="flex items-center gap-2 px-2.5 py-1.5 rounded bg-card text-accent font-medium shadow-xs border border-border/60" href="#">
 <i class="fa-solid fa-table-cells-large text-body w-4 text-center"></i>
 <span class="text-label">概览</span>
 </a>
 <!-- 回传 -->
-<a class="flex items-center gap-2 px-2 py-1.5 rounded text-fg-secondary hover:text-fg hover:bg-muted transition font-normal" href="#">
+<a class="flex items-center gap-2 px-2.5 py-1.5 rounded text-fg-secondary hover:text-fg hover:bg-muted/60 transition font-normal" href="#">
 <i class="fa-solid fa-inbox text-body w-4 text-center text-fg-muted"></i>
 <span class="text-label">回传</span>
-<span class="ml-auto text-caption bg-muted text-fg-secondary px-1.5 rounded font-mono">0</span>
 </a>
 <!-- 设置 -->
-<a class="flex items-center gap-2 px-2 py-1.5 rounded text-fg-secondary hover:text-fg hover:bg-muted transition font-normal" href="#">
+<a class="flex items-center justify-between px-2.5 py-1.5 rounded text-fg-secondary hover:text-fg hover:bg-muted/60 transition font-normal" href="#">
+<div class="flex items-center gap-2">
 <i class="fa-solid fa-gear text-body w-4 text-center text-fg-muted"></i>
 <span class="text-label">设置</span>
+</div>
+<span class="bg-accent-subtle text-accent text-caption px-1.5 py-0.5 rounded-full font-medium leading-none">有更新</span>
 </a>
 </nav>
-</div>
-<!-- Sidebar Footer Status info -->
-<div class="p-3 border-t border-border text-caption text-fg-secondary flex items-center justify-between">
-<span class="flex items-center gap-2">
-<span class="w-2 h-2 rounded-full bg-success"></span>
-<span>节点服务正常</span>
-</span>
-<span class="font-mono text-fg-muted text-caption">10.8.0.24</span>
 </div>
 </aside>
 <!-- Main Content Area (bg #FAFAFA) -->
 <main class="flex-1 bg-app flex flex-col overflow-hidden">
-<!-- Scrollable Dashboard Content -->
-<div class="flex-1 overflow-y-auto p-4 space-y-3">
+<!-- Main Scrollable Dashboard Content -->
+<div class="flex-1 overflow-y-auto px-4 py-3 space-y-3">
 <!-- Page Header -->
-<div class="flex items-center justify-between pb-1">
+<div class="flex items-center justify-between">
+<div>
 <div class="flex items-center gap-2">
 <h1 class="text-page font-semibold text-fg tracking-tight">概览</h1>
-<span class="text-fg-muted text-label">|</span>
-<span class="text-fg-secondary text-label">内网环境 Git 增量包导出管理</span>
+<span class="bg-info-bg text-info text-caption font-semibold px-1.5 py-0.5 rounded-sm tracking-wider">INTRANET</span>
+</div>
+<p class="text-fg-secondary text-body mt-0.5">从 GitLab 拉取并导出更新包到传输目录</p>
 </div>
 <div class="flex items-center gap-2">
-<button class="h-8 px-3 rounded bg-card hover:bg-muted border border-border text-fg-secondary hover:text-fg font-medium text-label flex items-center gap-2 transition">
-<i class="fa-solid fa-rotate-right text-caption text-fg-muted"></i>
-<span>检查更新</span>
+<button class="h-8 px-3 rounded bg-card hover:bg-muted border border-border text-fg font-medium text-label flex items-center gap-1.5 transition">
+<i class="fa-solid fa-arrow-down text-caption text-fg-muted"></i>
+<span>从 GitLab 拉取</span>
+</button>
+<button class="h-8 px-3.5 rounded bg-accent hover:bg-accent-hover text-on-accent font-medium text-label flex items-center gap-1.5 transition shadow-xs">
+<i class="fa-solid fa-arrow-up-from-bracket text-caption"></i>
+<span>导出更新包</span>
 </button>
 </div>
 </div>
-<!-- Top Row: Two Cards Side by Side -->
+<!-- Two Cards Side by Side -->
 <div class="grid grid-cols-2 gap-3">
-<!-- Card 1: 镜像 -->
-<div class="bg-card rounded-lg border border-border p-3 flex flex-col justify-between">
+<!-- Card 1: 内网镜像 -->
+<div class="bg-card rounded-lg border border-border p-3.5 flex flex-col justify-between shadow-xs">
 <div>
-<div class="flex items-center justify-between mb-2 pb-2 border-b border-border">
-<div class="flex items-center gap-2 font-semibold text-fg text-body">
-<i class="fa-solid fa-database text-fg-muted text-label"></i>
-<span>镜像配置</span>
+<div class="flex items-center justify-between mb-2 pb-1.5 border-b border-border/80">
+<span class="font-semibold text-fg text-body">内网镜像</span>
 </div>
-<button class="text-fg-secondary hover:text-fg text-label flex items-center gap-1 hover:bg-muted px-2 py-0.5 rounded transition">
-<i class="fa-regular fa-folder-open text-fg-muted text-caption"></i>
-<span>打开目录</span>
-</button>
-</div>
-<div class="space-y-2 text-label">
-<div class="flex items-start">
-<span class="w-20 text-fg-secondary shrink-0">镜像路径</span>
-<span class="font-mono text-fg bg-muted px-1.5 py-0.5 rounded-sm border border-border truncate flex-1 select-all" title="D:\GitSync\mirrors\platform-core.git">
-                      D:\GitSync\mirrors\platform-core.git
-                    </span>
-</div>
-<div class="flex items-start">
-<span class="w-20 text-fg-secondary shrink-0">GitLab 地址</span>
-<span class="font-mono text-fg bg-muted px-1.5 py-0.5 rounded-sm border border-border truncate flex-1 select-all" title="https://gitlab.corp.local/platform/core.git">
-                      https://gitlab.corp.local/platform/core.git
-                    </span>
-</div>
-<div class="flex items-center">
-<span class="w-20 text-fg-secondary shrink-0">最近拉取时间</span>
-<span class="text-fg font-mono">2026-12-02 09:41 <span class="text-fg-muted font-sans text-caption ml-1">(3 小时前)</span></span>
-</div>
-</div>
-</div>
-<div class="mt-2 pt-2 border-t border-border flex items-center justify-between text-caption text-fg-muted">
-<span>协议: SSH/HTTPS 内网通道</span>
-<span class="text-success font-medium flex items-center gap-1">
-<span class="w-1.5 h-1.5 rounded-full bg-success"></span>连通正常
+<div class="flex items-center gap-2 mb-3">
+<span class="text-title font-semibold text-fg">已导出 #12</span>
+<span class="bg-warning-bg text-warning text-caption px-2 py-0.5 rounded-full font-medium inline-flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-warning animate-pulse"></span>
+                  有新变化
                 </span>
 </div>
+<div class="space-y-1.5 text-body">
+<div class="flex items-center">
+<span class="w-28 text-fg-muted shrink-0 text-label">上次导出</span>
+<span class="text-fg font-mono text-body">2026-12-01 14:20</span>
 </div>
-<!-- Card 2: 最近导出 -->
-<div class="bg-card rounded-lg border border-border p-3 flex flex-col justify-between">
-<div>
-<div class="flex items-center justify-between mb-2 pb-2 border-b border-border">
-<div class="flex items-center gap-2 font-semibold text-fg text-body">
-<i class="fa-solid fa-clock-rotate-left text-fg-muted text-label"></i>
-<span>最近导出状态</span>
+<div class="flex items-center">
+<span class="w-28 text-fg-muted shrink-0 text-label">上次从 GitLab 拉取</span>
+<span class="text-fg font-mono text-body">2026-12-02 09:41 <span class="text-fg-secondary font-sans text-caption">(3 小时前)</span></span>
 </div>
-<div class="flex items-center gap-1">
-<span class="text-caption text-fg-secondary">序号组:</span>
-<span class="font-mono text-caption bg-muted text-fg px-1.5 py-0.5 rounded-sm border border-border font-medium">1a2b3c4d</span>
+<div class="flex items-center">
+<span class="w-28 text-fg-muted shrink-0 text-label">分支</span>
+<span class="text-fg text-body">18 个 <span class="text-fg-secondary text-caption">(3 个有新提交)</span></span>
 </div>
-</div>
-<div class="flex items-baseline justify-between mb-2">
-<div class="text-emphasis font-semibold text-fg font-mono">
-                    #12 <span class="text-body font-normal text-fg-secondary">· 2026-12-01 14:20</span>
-</div>
-</div>
-<!-- Status line with amber dot -->
-<div class="flex items-center gap-2 mb-2 bg-warning-bg border border-border px-2 py-1 rounded text-label text-warning font-medium">
-<span class="w-2 h-2 rounded-full bg-warning animate-pulse"></span>
-<span>有新变化：3 个分支、1 个标签</span>
-</div>
-<!-- Changed refs tags -->
-<div class="flex flex-wrap gap-1 mt-2">
-<span class="font-mono text-caption bg-muted text-fg-secondary px-1.5 py-0.5 rounded-sm border border-border flex items-center gap-1">
-<i class="fa-solid fa-code-branch text-[9px] text-fg-muted"></i> feature/login-sso
-                  </span>
-<span class="font-mono text-caption bg-muted text-fg-secondary px-1.5 py-0.5 rounded-sm border border-border flex items-center gap-1">
-<i class="fa-solid fa-code-branch text-[9px] text-fg-muted"></i> release/2.4
-                  </span>
-<span class="font-mono text-caption bg-muted text-fg-secondary px-1.5 py-0.5 rounded-sm border border-border flex items-center gap-1">
-<i class="fa-solid fa-code-branch text-[9px] text-fg-muted"></i> hotfix/cve-2026-1123
-                  </span>
-<span class="font-mono text-caption bg-info-bg text-info border border-border px-1.5 py-0.5 rounded-sm flex items-center gap-1">
-<i class="fa-solid fa-tag text-[9px] text-info"></i> tag v2.4.0-rc1
-                  </span>
-</div>
-</div>
-<div class="mt-2 text-caption text-fg-muted flex items-center justify-between">
-<span>准备导出下一次递增包</span>
-<span class="font-mono">head @ 7f8a9e2</span>
+<div class="flex items-center">
+<span class="w-28 text-fg-muted shrink-0 text-label">标签</span>
+<span class="text-fg text-body">42 个 <span class="text-fg-secondary text-caption">(1 个新发布)</span></span>
 </div>
 </div>
 </div>
-<!-- Action Bar Card -->
-<div class="bg-card rounded-lg border border-border p-3 flex items-center justify-between">
-<div class="flex items-center gap-3">
-<!-- Primary Button -->
-<button class="h-8 px-4 rounded bg-accent hover:bg-accent-hover text-on-accent font-medium text-body flex items-center gap-2 transition">
-<i class="fa-solid fa-arrow-down-to-bracket text-label"></i>
-<span>拉取并导出</span>
+<div class="mt-3 pt-2 border-t border-border/70 flex items-center justify-between">
+<div class="flex items-center gap-2 flex-1 min-w-0 mr-2 bg-muted/60 px-2 py-1 rounded border border-border/80">
+<i class="fa-regular fa-folder text-fg-muted text-caption"></i>
+<span class="font-mono text-fg text-label truncate select-all">D:\GitSync\mirrors\platform-core.git</span>
+</div>
+<button class="text-fg-secondary hover:text-fg hover:bg-muted p-1.5 rounded border border-border/60 transition shrink-0" title="打开目录">
+<i class="fa-regular fa-folder-open text-caption"></i>
 </button>
-<!-- Checkbox: 导出前从 GitLab 拉取 -->
-<label class="flex items-center gap-2 cursor-pointer text-fg-secondary select-none text-label">
-<input checked="" class="w-4 h-4 rounded border-border-strong text-accent focus:ring-accent accent-accent" type="checkbox"/>
-<span>导出前从 GitLab 拉取</span>
+</div>
+</div>
+<!-- Card 2: 导出 -->
+<div class="bg-card rounded-lg border border-border p-3.5 flex flex-col justify-between shadow-xs">
+<div>
+<div class="flex items-center justify-between mb-2 pb-1.5 border-b border-border/80">
+<span class="font-semibold text-fg text-body">导出</span>
+<span class="text-caption text-fg-muted font-normal">自上次导出后的变更</span>
+</div>
+<!-- Ref changes list showing concrete branches -->
+<div class="grid grid-cols-2 gap-1.5 mb-3 text-label"><div class="bg-muted/70 px-2 py-1 rounded border border-border/60 flex items-center justify-between"><span class="font-mono text-fg truncate text-caption" title="feature/login-sso">feature/login-sso</span><span class="text-caption text-fg-secondary shrink-0 ml-1">更新, 3 个提交</span></div><div class="bg-muted/70 px-2 py-1 rounded border border-border/60 flex items-center justify-between"><span class="font-mono text-fg truncate text-caption" title="release/2.4">release/2.4</span><span class="text-caption text-fg-secondary shrink-0 ml-1">更新, 1 个提交</span></div><div class="bg-muted/70 px-2 py-1 rounded border border-border/60 flex items-center justify-between"><span class="font-mono text-fg truncate text-caption" title="hotfix/cve-2026-1123">hotfix/cve-2026-1123</span><span class="text-caption text-info shrink-0 ml-1">新增, 2 个提交</span></div><div class="bg-muted/70 px-2 py-1 rounded border border-border/60 flex items-center justify-between"><span class="font-mono text-fg truncate text-caption" title="spike/grpc">spike/grpc</span><span class="text-caption text-error shrink-0 ml-1">删除</span></div><div class="bg-muted/70 px-2 py-1 rounded border border-border/60 flex items-center justify-between col-span-2"><span class="font-mono text-fg truncate text-caption" title="tag v2.4.0-rc1">tag v2.4.0-rc1</span><span class="text-caption text-info shrink-0 ml-1">新增</span></div></div>
+<!-- Checkboxes -->
+<div class="flex items-center gap-4 text-label select-none pt-0.5">
+<label class="flex items-center gap-1.5 cursor-pointer text-fg">
+<input checked="" class="w-3.5 h-3.5 rounded border-border-strong text-accent focus:ring-accent accent-accent" type="checkbox"/>
+<span>导出前先从 GitLab 拉取</span>
 </label>
-<span class="text-border-strong">|</span>
-<!-- Secondary Outline Button -->
-<button class="h-8 px-3 rounded bg-card hover:bg-muted border border-border text-fg font-medium text-label transition">
-                强制全量导出
-              </button>
-</div>
-<!-- Helper Text -->
-<div class="text-label text-fg-secondary flex items-center gap-1 font-mono">
-<i class="fa-regular fa-circle-question text-fg-muted font-sans"></i>
-<span>将生成 <strong class="text-fg font-semibold font-mono">#13</strong> 增量包，写入传输目录 <span class="bg-muted text-fg px-1 py-0.5 rounded-sm border border-border">E:\传输\platform-core</span></span>
+<label class="flex items-center gap-1.5 cursor-pointer text-fg-secondary hover:text-fg">
+<input class="w-3.5 h-3.5 rounded border-border-strong text-accent focus:ring-accent accent-accent" type="checkbox"/>
+<span>强制导出全量包</span>
+</label>
 </div>
 </div>
-<!-- Table Card: 传输目录中的包 -->
-<div class="bg-card rounded-lg border border-border overflow-hidden">
-<div class="px-3 py-2 border-b border-border flex items-center justify-between bg-muted">
+<!-- Transfer directory path line -->
+<div class="mt-3 pt-2 border-t border-border/70 flex items-center justify-between">
+<div class="flex items-center gap-2 flex-1 min-w-0 mr-2 bg-muted/60 px-2 py-1 rounded border border-border/80">
+<i class="fa-regular fa-folder text-fg-muted text-caption"></i>
+<span class="font-mono text-fg text-label truncate select-all">E:\传输\platform-core</span>
+</div>
+<button class="text-fg-secondary hover:text-fg hover:bg-muted p-1.5 rounded border border-border/60 transition shrink-0" title="打开或更改传输目录">
+<i class="fa-regular fa-folder-open text-caption"></i>
+</button>
+</div>
+</div>
+</div>
+<!-- Table Card: 已导出的包 -->
+<div class="bg-card rounded-lg border border-border overflow-hidden shadow-xs">
+<div class="px-3 py-2 border-b border-border flex items-center justify-between bg-muted/40">
 <div class="flex items-center gap-2">
-<i class="fa-solid fa-box-archive text-fg-muted text-label"></i>
-<span class="font-semibold text-fg text-body">传输目录中的包</span>
+<span class="font-semibold text-fg text-body">已导出的包</span>
 <span class="text-caption font-mono text-fg-muted bg-card px-1.5 py-0.5 rounded-sm border border-border">共 4 个文件</span>
 </div>
 <button class="text-fg-secondary hover:text-fg text-label flex items-center gap-1 hover:bg-card px-2 py-0.5 rounded transition">
@@ -285,150 +250,115 @@
 </div>
 <table class="w-full text-left border-collapse text-label">
 <thead>
-<tr class="border-b border-border bg-app text-fg-secondary font-medium text-caption">
-<th class="px-3 py-2 font-medium">文件名</th>
-<th class="px-3 py-2 font-medium w-24">类型</th>
-<th class="px-3 py-2 font-medium w-24">大小</th>
-<th class="px-3 py-2 font-medium w-36">时间</th>
-<th class="px-3 py-2 font-medium w-16 text-right">操作</th>
+<tr class="border-b border-border bg-app text-fg-muted font-medium text-caption">
+<th class="px-3 py-1.5 font-medium">文件名</th>
+<th class="px-3 py-1.5 font-medium w-20">类型</th>
+<th class="px-3 py-1.5 font-medium w-16">序号</th>
+<th class="px-3 py-1.5 font-medium w-24">序号组</th>
+<th class="px-3 py-1.5 font-medium w-24">大小</th>
+<th class="px-3 py-1.5 font-medium w-36">时间</th>
 </tr>
 </thead>
 <tbody class="divide-y divide-border">
-<!-- Row 1 -->
-<tr class="h-9 hover:bg-muted transition items-center">
+<tr class="h-8 hover:bg-muted/50 transition">
 <td class="px-3 py-1 font-mono text-fg flex items-center gap-2">
-<i class="fa-regular fa-file-zipper text-fg-muted text-body"></i>
-<span class="font-medium select-all">proj-incr-0012-1a2b3c4d.bundle</span>
+<i class="fa-regular fa-file-zipper text-fg-muted text-label"></i>
+<span class="select-all">proj-incr-0012-1a2b3c4d.bundle</span>
 </td>
 <td class="px-3 py-1">
-<span class="px-1.5 py-0.5 text-caption font-medium bg-info-bg text-info border border-border rounded-sm">增量</span>
+<span class="px-1.5 py-0.2 text-[10px] leading-4 font-medium bg-info-bg text-info border border-border rounded-sm">增量</span>
 </td>
+<td class="px-3 py-1 font-mono text-fg">#12</td>
+<td class="px-3 py-1 font-mono text-fg-secondary">1a2b3c4d</td>
 <td class="px-3 py-1 font-mono text-fg-secondary">4.2 MB</td>
 <td class="px-3 py-1 font-mono text-fg-muted">2026-12-01 14:20</td>
-<td class="px-3 py-1 text-right">
-<button class="text-fg-muted hover:text-fg p-1 rounded transition" title="校验哈希"><i class="fa-solid fa-fingerprint text-caption"></i></button>
-</td>
 </tr>
-<!-- Row 2 -->
-<tr class="h-9 hover:bg-muted transition items-center">
+<tr class="h-8 hover:bg-muted/50 transition">
 <td class="px-3 py-1 font-mono text-fg flex items-center gap-2">
-<i class="fa-regular fa-file-zipper text-fg-muted text-body"></i>
-<span class="font-medium select-all">proj-incr-0011-1a2b3c4d.bundle</span>
+<i class="fa-regular fa-file-zipper text-fg-muted text-label"></i>
+<span class="select-all">proj-incr-0011-1a2b3c4d.bundle</span>
 </td>
 <td class="px-3 py-1">
-<span class="px-1.5 py-0.5 text-caption font-medium bg-info-bg text-info border border-border rounded-sm">增量</span>
+<span class="px-1.5 py-0.2 text-[10px] leading-4 font-medium bg-info-bg text-info border border-border rounded-sm">增量</span>
 </td>
+<td class="px-3 py-1 font-mono text-fg">#11</td>
+<td class="px-3 py-1 font-mono text-fg-secondary">1a2b3c4d</td>
 <td class="px-3 py-1 font-mono text-fg-secondary">1.8 MB</td>
 <td class="px-3 py-1 font-mono text-fg-muted">2026-11-28 17:05</td>
-<td class="px-3 py-1 text-right">
-<button class="text-fg-muted hover:text-fg p-1 rounded transition" title="校验哈希"><i class="fa-solid fa-fingerprint text-caption"></i></button>
-</td>
 </tr>
-<!-- Row 3 -->
-<tr class="h-9 hover:bg-muted transition items-center">
+<tr class="h-8 hover:bg-muted/50 transition">
 <td class="px-3 py-1 font-mono text-fg flex items-center gap-2">
-<i class="fa-regular fa-file-zipper text-fg-muted text-body"></i>
-<span class="font-medium select-all">proj-incr-0010-1a2b3c4d.bundle</span>
+<i class="fa-regular fa-file-zipper text-fg-muted text-label"></i>
+<span class="select-all">proj-incr-0010-1a2b3c4d.bundle</span>
 </td>
 <td class="px-3 py-1">
-<span class="px-1.5 py-0.5 text-caption font-medium bg-info-bg text-info border border-border rounded-sm">增量</span>
+<span class="px-1.5 py-0.2 text-[10px] leading-4 font-medium bg-info-bg text-info border border-border rounded-sm">增量</span>
 </td>
+<td class="px-3 py-1 font-mono text-fg">#10</td>
+<td class="px-3 py-1 font-mono text-fg-secondary">1a2b3c4d</td>
 <td class="px-3 py-1 font-mono text-fg-secondary">12.6 MB</td>
 <td class="px-3 py-1 font-mono text-fg-muted">2026-11-25 10:12</td>
-<td class="px-3 py-1 text-right">
-<button class="text-fg-muted hover:text-fg p-1 rounded transition" title="校验哈希"><i class="fa-solid fa-fingerprint text-caption"></i></button>
-</td>
 </tr>
-<!-- Row 4 -->
-<tr class="h-9 hover:bg-muted transition items-center bg-app">
+<tr class="h-8 hover:bg-muted/50 transition bg-muted/20">
 <td class="px-3 py-1 font-mono text-fg flex items-center gap-2">
-<i class="fa-solid fa-box text-fg-muted text-body"></i>
-<span class="font-medium select-all">proj-full-0001-1a2b3c4d.bundle</span>
+<i class="fa-solid fa-box text-fg-muted text-label"></i>
+<span class="select-all">proj-full-0001-1a2b3c4d.bundle</span>
 </td>
 <td class="px-3 py-1">
-<span class="px-1.5 py-0.5 text-caption font-medium bg-success-bg text-success border border-border rounded-sm">全量</span>
+<span class="px-1.5 py-0.2 text-[10px] leading-4 font-medium bg-success-bg text-success border border-border rounded-sm">全量</span>
 </td>
+<td class="px-3 py-1 font-mono text-fg">#1</td>
+<td class="px-3 py-1 font-mono text-fg-secondary">1a2b3c4d</td>
 <td class="px-3 py-1 font-mono text-fg-secondary">386.4 MB</td>
 <td class="px-3 py-1 font-mono text-fg-muted">2026-11-02 09:30</td>
-<td class="px-3 py-1 text-right">
-<button class="text-fg-muted hover:text-fg p-1 rounded transition" title="校验哈希"><i class="fa-solid fa-fingerprint text-caption"></i></button>
-</td>
 </tr>
 </tbody>
 </table>
 </div>
 </div>
-<!-- Collapsible Log Panel (about 140px tall) -->
-<div class="h-[140px] bg-log-bg border-t border-border flex flex-col shrink-0 select-text">
+<!-- Log Panel (Light theme: bg #F4F4F5, text #27272A) -->
+<div class="h-[105px] bg-log-bg border-t border-border flex flex-col shrink-0 select-text">
 <!-- Log Header -->
-<div class="h-6 bg-log-bg px-3 flex items-center justify-between border-b border-border-strong/20 select-none text-caption">
-<div class="flex items-center gap-2">
-<span class="font-medium text-log-fg flex items-center gap-1.5">
-<i class="fa-solid fa-terminal text-fg-muted text-[10px]"></i> 日志
-              </span>
-<span class="text-fg-muted font-mono text-caption">实时控制台输出</span>
+<div class="h-6 bg-log-bg px-3 flex items-center justify-between border-b border-border select-none text-caption">
+<div class="flex items-center gap-1.5">
+<i class="fa-solid fa-terminal text-fg-muted text-[10px]"></i>
+<span class="font-medium text-log-fg">日志</span>
 </div>
-<div class="flex items-center gap-2 text-fg-muted">
-<button class="hover:text-log-fg px-1 py-0.5 rounded text-caption transition" title="清空日志">
+<div class="flex items-center gap-2 text-fg-secondary">
+<button class="hover:text-fg px-1 py-0.5 rounded text-caption transition" title="清空日志">
 <i class="fa-regular fa-trash-can mr-0.5"></i> 清空
-              </button>
-<button class="hover:text-log-fg p-0.5 transition" title="收起面板">
+            </button>
+<button class="hover:text-fg p-0.5 transition" title="收起面板">
 <i class="fa-solid fa-chevron-down text-[10px]"></i>
 </button>
 </div>
 </div>
-<!-- Log Content (JetBrains Mono 12px) -->
-<div class="flex-1 p-2 font-mono text-label leading-snug overflow-y-auto space-y-1 text-log-fg">
-<div class="text-accent flex items-start gap-1">
+<!-- Log Content -->
+<div class="flex-1 p-2 font-mono text-label leading-tight overflow-y-auto space-y-0.5 text-log-fg">
+<div class="text-accent flex items-start gap-1.5">
 <span class="text-fg-muted select-none">[14:20:28]</span>
 <span>$ git fetch --prune origin</span>
 </div>
-<div class="text-fg-muted flex items-start gap-1">
+<div class="text-fg-secondary flex items-start gap-1.5">
 <span class="text-fg-muted select-none">[14:20:29]</span>
 <span>remote: Enumerating objects: 42, done.</span>
 </div>
-<div class="text-warning flex items-start gap-1">
+<div class="text-fg-muted flex items-start gap-1.5">
 <span class="text-fg-muted select-none">[14:20:30]</span>
-<span>warning: redirecting to https://gitlab.corp.local/platform/core.git/</span>
-</div>
-<div class="text-fg-muted flex items-start gap-1">
-<span class="text-fg-muted select-none">[14:20:31]</span>
-<span>From https://gitlab.corp.local/platform/core</span>
-</div>
-<div class="text-fg-muted flex items-start gap-1">
-<span class="text-fg-muted select-none">[14:20:31]</span>
-<span> * [new branch]      feature/login-sso -&gt; origin/feature/login-sso</span>
-</div>
-<div class="text-error flex items-start gap-1">
-<span class="text-fg-muted select-none">[14:20:32]</span>
-<span>error: non-fast-forward update suppressed for legacy/v1.0 (re-run with --force if needed)</span>
-</div>
-<div class="text-fg-muted flex items-start gap-1">
-<span class="text-fg-muted select-none">[14:20:33]</span>
-<span>info: found 4 updated refs, computing bundle prerequisites...</span>
+<span>info: verifying bundle integrity</span>
 </div>
 </div>
 </div>
-<!-- 28px Operation Status Bar -->
-<div class="h-7 bg-app border-t border-border px-3 flex items-center justify-between text-caption text-fg-secondary select-none shrink-0">
-<div class="flex items-center gap-2">
-<!-- Spinner -->
-<svg class="animate-spin h-3 w-3 text-accent" fill="none" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-<path class="opacity-75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" fill="currentColor"></path>
-</svg>
-<span class="text-fg font-medium">正在导出增量包 proj-incr-0012…</span>
-<span class="text-fg-muted">步骤 2/4</span>
-<button class="ml-2 px-1.5 py-0.5 text-caption bg-card hover:bg-muted border border-border rounded text-fg-secondary transition">
-              取消
-            </button>
+<!-- 28px Bottom Status Bar -->
+<div class="h-7 bg-sidebar border-t border-border px-3 flex items-center justify-between text-caption text-fg-secondary select-none shrink-0">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-success"></span>
+<span class="text-fg font-medium">空闲</span>
 </div>
 <div class="flex items-center gap-3">
-<span class="text-fg-muted flex items-center gap-1">
-<i class="fa-solid fa-hard-drive text-[10px]"></i> E: 可用 412.8 GB
-            </span>
-<span class="text-border-strong">|</span>
 <span class="font-mono text-fg-muted">Git 2.54.0</span>
+<span class="text-border-strong">·</span>
+<span class="font-mono text-fg-muted">v3.0.0</span>
 </div>
 </div>
 </main>

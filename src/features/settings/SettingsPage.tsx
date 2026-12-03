@@ -2,8 +2,9 @@ import { useEffect, useId, useState } from "react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { CircleCheck, CircleAlert, Download, MonitorCog, RefreshCw, RotateCcw, SlidersHorizontal, Trash2, Wrench } from "lucide-react";
-import type { AppConfig, Theme } from "@/bindings";
-import { Badge, Button, Card, CardHeader, Field, Input, Mono, Notice, PageHeader, Segmented } from "@/ui";
+import { useQuery } from "@tanstack/react-query";
+import { commands, type AppConfig, type Terminal, type Theme } from "@/bindings";
+import { Badge, Button, Card, CardHeader, Field, Input, Mono, Notice, PageHeader, Segmented, Select } from "@/ui";
 import { errorText } from "@/lib/format";
 import { useEnvironment, saveConfig } from "@/app/config";
 import { creatingProject, page } from "@/app/nav";
@@ -44,7 +45,7 @@ function ProjectForm({ config, initial, creating }: { config: AppConfig; initial
       await saveConfig({ ...config, projects, activeProject: project.id });
       toast("success", creating ? `已创建项目「${project.name}」` : "设置已保存");
       if (creating) {
-        creatingProject.set(false);
+        creatingProject.set(null);
         page.set("overview");
       }
     } catch (e) {
@@ -71,8 +72,11 @@ function ProjectForm({ config, initial, creating }: { config: AppConfig; initial
         title={creating ? "新建项目" : "项目配置"}
         actions={
           <div className="flex gap-2">
-            {creating && config.projects.length ? (
-              <Button size="sm" variant="ghost" onClick={() => creatingProject.set(false)}>
+            {creating ? (
+              <Button size="sm" variant="ghost" onClick={() => {
+                creatingProject.set(null);
+                if (!config.projects.length) page.set("overview");
+              }}>
                 取消
               </Button>
             ) : null}
@@ -210,6 +214,7 @@ function EnvironmentCard({ config }: { config: AppConfig }) {
             保存工具路径
           </Button>
         </div>
+        <TerminalSetting config={config} />
         {env.data ? (
           <p className="text-label text-fg-muted">
             配置文件：<Mono>{env.data.configPath}</Mono>
@@ -217,6 +222,67 @@ function EnvironmentCard({ config }: { config: AppConfig }) {
         ) : null}
       </div>
     </Card>
+  );
+}
+
+/** “在终端中打开”使用的终端：系统默认、本机预设或自定义程序。 */
+function TerminalSetting({ config }: { config: AppConfig }) {
+  const id = useId();
+  const options = useQuery({ queryKey: ["terminalOptions"], queryFn: () => commands.terminalOptions() });
+  const saved = config.terminal ?? { kind: "system" };
+  const [choice, setChoice] = useState(saved.kind === "preset" ? `preset:${saved.id}` : saved.kind);
+  const [path, setPath] = useState(saved.kind === "custom" ? saved.path : "");
+  const [args, setArgs] = useState(saved.kind === "custom" ? saved.args.join(" ") : "");
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async () => {
+    setError(null);
+    const terminal: Terminal =
+      choice === "custom"
+        ? { kind: "custom", path: path.trim(), args: args.split(/\s+/).filter(Boolean) }
+        : choice.startsWith("preset:")
+          ? { kind: "preset", id: choice.slice("preset:".length) }
+          : { kind: "system" };
+    try {
+      await saveConfig({ ...config, terminal });
+      toast("success", "已保存终端设置");
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const system = options.data ? `系统默认（${options.data.system}）` : "系统默认";
+  return (
+    <div className="space-y-3 border-t border-border pt-3">
+      <Field label="终端" htmlFor={`${id}-terminal`} hint="“在终端中打开”使用的程序" error={error}>
+        <Select
+          id={`${id}-terminal`}
+          label="终端"
+          value={choice}
+          onChange={setChoice}
+          options={[
+            { value: "system", label: system },
+            ...(options.data?.presets ?? []).map((p) => ({ value: `preset:${p.id}`, label: p.available ? p.name : `${p.name}（未安装）`, disabled: !p.available })),
+            { value: "custom", label: "自定义程序…" },
+          ]}
+        />
+      </Field>
+      {choice === "custom" ? (
+        <>
+          <Field label="程序路径" htmlFor={`${id}-terminal-path`}>
+            <PathInput id={`${id}-terminal-path`} value={path} onChange={setPath} directory={false} placeholder="终端程序的绝对路径" />
+          </Field>
+          <Field label="启动参数" htmlFor={`${id}-terminal-args`} hint="以空格分隔，{dir} 替换为目标目录；留空则以目标目录为工作目录启动">
+            <Input id={`${id}-terminal-args`} className="font-mono" value={args} spellCheck={false} onChange={(e) => setArgs(e.target.value)} placeholder="--working-directory {dir}" />
+          </Field>
+        </>
+      ) : null}
+      <div className="flex justify-end">
+        <Button size="sm" onClick={save}>
+          保存终端设置
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -302,19 +368,15 @@ export function UpdateCard() {
   );
 }
 
-export function SettingsPage({ config, legacyDetected }: { config: AppConfig; legacyDetected: boolean }) {
-  const creating = creatingProject.use() || config.projects.length === 0;
+export function SettingsPage({ config }: { config: AppConfig }) {
+  const role = creatingProject.use();
+  const creating = role !== null || config.projects.length === 0;
   const current = config.projects.find((p) => p.id === config.activeProject) ?? config.projects[0];
 
   return (
     <div className="space-y-4">
       <PageHeader title="设置" subtitle="项目配置、运行环境与应用更新" />
-      {legacyDetected && config.projects.length === 0 ? (
-        <Notice tone="info" title="从 v2 升级">
-          v3 使用新的同步包格式，不读取 v2 的配置。请重新添加项目；内网在 v3 中第一次导出全量包，外网导入后即可继续工作。
-        </Notice>
-      ) : null}
-      <ProjectForm key={creating ? "new" : current?.id} config={config} initial={current && !creating ? toDraft(current) : newProject()} creating={creating} />
+      <ProjectForm key={creating ? `new:${role ?? "extranet"}` : current?.id} config={config} initial={current && !creating ? toDraft(current) : newProject(role ?? undefined)} creating={creating} />
       <EnvironmentCard config={config} />
       <AppearanceCard config={config} />
       <UpdateCard />

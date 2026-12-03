@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ExtranetOverview as Overview, ExtranetSide, ImportPreview, Manifest, PackageEntry, Project, Verdict } from "@/bindings";
+import type { ExtranetOverview as Overview, ExtranetSide, ImportPreview, Manifest, PackageEntry, Project, ReturnBranch, Verdict } from "@/bindings";
 import { ExtranetOverview } from "@/features/extranet/ExtranetOverview";
+import { ReturnExport } from "@/features/returns/ReturnExport";
 import { environment, extranetProject, mockCommands, renderUI, resetApp } from "./helpers";
 
 const project = extranetProject as Project & { side: ExtranetSide };
@@ -113,5 +114,38 @@ describe("外网概览", () => {
     renderUI(<ExtranetOverview project={project} />);
     await waitFor(() => expect(screen.getByRole("button", { name: /导入下一包/ })).toHaveProperty("disabled", true));
     expect(await screen.findByRole("button", { name: "导入" })).toHaveProperty("disabled", true);
+  });
+});
+
+describe("回传导出", () => {
+  beforeEach(resetApp);
+
+  it("显示全部时仍只导出有提交的分支，收回后的分支可被选择", async () => {
+    const user = userEvent.setup();
+    const target = { kind: "external", checkoutId: "checkout-42" } as const;
+    const main: ReturnBranch = { branch: "main", base: "main", commits: 0, head: null, workspace: null, unharvested: 0, harvestTarget: null };
+    let feature: ReturnBranch = { ...main, branch: "feature/ext", workspace: "ext", unharvested: 2, harvestTarget: target };
+    const calls = mockCommands({
+      environment: () => environment(),
+      extranet_overview: () => overview([]),
+      return_branches: ({ all }) => all ? [feature, main] : [feature],
+      harvest_workspace: () => {
+        feature = { ...feature, commits: 2, unharvested: 0, harvestTarget: null };
+        return { branch: feature.branch, old: null, new: "a".repeat(40), commits: 2, uncommitted: 0 };
+      },
+      export_return: () => ({ file: "core-back-0001.bundle", seq: 1, branches: [feature.branch], commits: 2, warnings: [] }),
+    });
+    renderUI(<ReturnExport project={project} />);
+
+    expect(await screen.findByRole("checkbox", { name: "选择 feature/ext" })).toHaveProperty("disabled", true);
+    expect(screen.queryByRole("checkbox", { name: "选择 main" })).toBeNull();
+    await user.click(screen.getByRole("checkbox", { name: "显示全部分支" }));
+    expect(await screen.findByRole("checkbox", { name: "选择 main" })).toHaveProperty("disabled", true);
+    await user.click(screen.getByRole("button", { name: "先收回" }));
+    expect(calls.harvest_workspace).toEqual([{ projectId: project.id, target, expectedBranch: "feature/ext" }]);
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: "选择 feature/ext" })).toHaveProperty("disabled", false));
+    await user.click(screen.getByRole("checkbox", { name: "全选可回传分支" }));
+    await user.click(screen.getByRole("button", { name: "导出回传包 #1" }));
+    expect(calls.export_return).toEqual([{ projectId: project.id, branches: ["feature/ext"] }]);
   });
 });

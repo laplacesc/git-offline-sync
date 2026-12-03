@@ -28,10 +28,16 @@ describe("应用外壳", () => {
     page.set("overview");
   });
 
-  it("只有 v2 配置时显示升级提示并进入新建项目", async () => {
-    mockCommands({ load_config: () => loaded(config([]), true), environment: () => environment() });
+  it("只有 v2 配置时显示升级提示，角色入口预选对应的项目表单", async () => {
+    const user = userEvent.setup();
+    mockCommands({ load_config: () => loaded(config([]), true), environment: () => environment(), terminal_options: () => ({ system: "Terminal", presets: [] }) });
     renderUI(<App />);
     expect(await screen.findByText("从 v2 升级")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "创建内网项目" }));
+    expect(screen.getByRole("textbox", { name: "GitLab 地址" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "取消" }));
+    await user.click(screen.getByRole("button", { name: "创建外网项目" }));
+    expect(screen.getByRole("textbox", { name: "开发仓库" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "创建项目" })).toBeTruthy();
   });
 
@@ -45,6 +51,18 @@ describe("应用外壳", () => {
     expect(await screen.findByRole("button", { name: "打开设置" })).toBeTruthy();
     await waitFor(() => expect(screen.getByRole("button", { name: /导出更新包/ })).toHaveProperty("disabled", true));
     expect(screen.getByRole("button", { name: /从 GitLab 拉取/ })).toHaveProperty("disabled", true);
+  });
+
+  it("重新检测找到 Git 后恢复同步按钮", async () => {
+    let available = false;
+    const user = userEvent.setup();
+    mockCommands({ load_config: () => loaded(config([intranetProject])), environment: () => environment(available), intranet_overview: () => emptyIntranet });
+    renderUI(<App />);
+    const retry = await screen.findByRole("button", { name: "重新检测" });
+    available = true;
+    await user.click(retry);
+    await waitFor(() => expect(screen.getByRole("button", { name: /导出更新包/ })).toHaveProperty("disabled", false));
+    expect(screen.queryByRole("button", { name: "重新检测" })).toBeNull();
   });
 
   it("切换到外网项目后导航随角色变化并打开概览", async () => {

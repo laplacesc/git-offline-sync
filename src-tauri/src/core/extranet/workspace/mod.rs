@@ -11,7 +11,7 @@ use specta::Type;
 use crate::args;
 use crate::core::error::{conflict, invalid, Result};
 use crate::core::git::{refs, repo, CommitInfo, Git};
-use crate::core::ovnfs::Ovnfs;
+use crate::core::ovnfs::{Checkout, Ovnfs};
 use crate::core::package::{now_secs, valid_branch};
 use crate::core::store::{self, OperationLock};
 
@@ -93,14 +93,39 @@ pub fn base_of(g: &Git, dev: &Path, branch: &str) -> Option<String> {
     repo::config_get(g, dev, &format!("branch.{branch}.{BASE_KEY}"))
 }
 
+/// 列表项的来源。
+#[derive(Debug, Clone, Copy, Serialize, Type, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum WorkspaceKind {
+    /// 开发仓库的主工作树，不可删除。
+    Main,
+    /// 应用创建并记录的工作区。
+    Recorded,
+    /// 应用外创建、源目录为开发仓库的 ovnfs checkout：只能收回和刷新。
+    External,
+}
+
+/// 工作区命令的操作对象：记录的工作区按名称，外部 checkout 按 ovnfs ID。
+#[derive(Debug, Clone, Serialize, Deserialize, Type, PartialEq, Eq)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum WorkspaceRef {
+    Recorded { name: String },
+    External { checkout_id: String },
+}
+
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct WorkspaceStatus {
     pub name: String,
+    pub kind: WorkspaceKind,
     pub backend: Backend,
     pub path: String,
-    /// 开发仓库的主工作树，不可删除。
-    pub main: bool,
+    /// ovnfs checkout ID（ovnfs 工作区与外部 checkout）。
+    pub checkout_id: Option<String>,
     /// 记录的分支；主工作树为当前分支。
     pub branch: Option<String>,
     /// 目录中实际检出的分支（与记录不同说明用户切换过）。
@@ -137,18 +162,16 @@ fn fill_dir_status(g: &Git, s: &mut WorkspaceStatus, mainline: &str) {
     }
 }
 
-/// 列出主工作树与全部记录的工作区。
-pub fn list(g: &Git, ctx: &Ctx) -> Result<Vec<WorkspaceStatus>> {
-    let checkouts = ctx.ovnfs.map(|o| o.list()).transpose()?;
-    let current = repo::current_branch(g, ctx.dev);
-    let mut main = WorkspaceStatus {
-        name: "开发仓库".into(),
-        backend: Backend::Worktree,
-        path: ctx.dev.display().to_string(),
-        main: true,
-        base: current.as_deref().and_then(|b| base_of(g, ctx.dev, b)),
-        branch: current,
+fn blank(name: String, kind: WorkspaceKind, backend: Backend, path: String) -> WorkspaceStatus {
+    WorkspaceStatus {
+        name,
+        kind,
+        backend,
+        path,
+        checkout_id: None,
+        branch: None,
         current_branch: None,
+        base: None,
         stale: false,
         changes: vec![],
         change_count: 0,
@@ -156,44 +179,110 @@ pub fn list(g: &Git, ctx: &Ctx) -> Result<Vec<WorkspaceStatus>> {
         ahead: None,
         unharvested: None,
         diverged: false,
-    };
+    }
+}
+
+fn ovnfs_list(ctx: &Ctx) -> Result<Vec<Checkout>> {
+    Ok(ctx.ovnfs.map(|o| o.list()).transpose()?.unwrap_or_default())
+}
+
+/// 外部 checkout：源目录为开发仓库、不是应用创建、目录仍在。
+fn externals<'a>(dev: &Path, records: &[Record], list: &'a [Checkout]) -> Vec<&'a Checkout> {
+    list.iter()
+        .filter(|c| {
+            c.git
+                && !records
+                    .iter()
+                    .any(|r| r.checkout_id.as_deref() == Some(c.id.as_str()))
+                && Path::new(&c.path).is_dir()
+                && repo::same_dir(Path::new(&c.source), dev)
+        })
+        .collect()
+}
+
+fn fill_unharvested(g: &Git, ctx: &Ctx, s: &mut WorkspaceStatus, t: &Target) -> Result<()> {
+    if let Some((n, diverged)) = ovnfs::unharvested(g, ctx.dev, t)? {
+        s.unharvested = Some(n);
+        s.diverged = diverged;
+    }
+    Ok(())
+}
+
+/// 列出主工作树、全部记录的工作区与外部 ovnfs checkout。
+pub fn list(g: &Git, ctx: &Ctx) -> Result<Vec<WorkspaceStatus>> {
+    let checkouts = ctx.ovnfs.map(|o| o.list()).transpose()?;
+    let current = repo::current_branch(g, ctx.dev);
+    let mut main = blank(
+        "开发仓库".into(),
+        WorkspaceKind::Main,
+        Backend::Worktree,
+        ctx.dev.display().to_string(),
+    );
+    main.base = current.as_deref().and_then(|b| base_of(g, ctx.dev, b));
+    main.branch = current;
     fill_dir_status(g, &mut main, ctx.mainline);
     let mut out = vec![main];
-    for r in load(g, ctx.dev)? {
-        let mut s = WorkspaceStatus {
-            name: r.name.clone(),
-            backend: r.backend,
-            path: r.path.clone(),
-            main: false,
-            branch: Some(r.branch.clone()),
-            current_branch: None,
-            base: r.base.clone(),
-            stale: false,
-            changes: vec![],
-            change_count: 0,
-            head: None,
-            ahead: None,
-            unharvested: None,
-            diverged: false,
-        };
+    let records = load(g, ctx.dev)?;
+    for r in &records {
+        let mut s = blank(
+            r.name.clone(),
+            WorkspaceKind::Recorded,
+            r.backend,
+            r.path.clone(),
+        );
+        s.checkout_id = r.checkout_id.clone();
+        s.branch = Some(r.branch.clone());
+        s.base = r.base.clone();
         s.stale = match r.backend {
-            Backend::Worktree => !worktree::alive(g, ctx.dev, &r),
+            Backend::Worktree => !worktree::alive(g, ctx.dev, r),
             // 未检测到 ovnfs 时无法判断，按目录是否可读处理。
             Backend::Ovnfs => match &checkouts {
-                Some(list) => !ovnfs::alive(list, &r),
+                Some(list) => !ovnfs::alive(list, r),
                 None => !Path::new(&r.path).is_dir(),
             },
         };
         if !s.stale {
             fill_dir_status(g, &mut s, ctx.mainline);
             if r.backend == Backend::Ovnfs {
-                let (n, diverged) = ovnfs::unharvested(g, ctx.dev, &r)?;
-                s.unharvested = Some(n);
-                s.diverged = diverged;
+                fill_unharvested(g, ctx, &mut s, &Target::recorded(r))?;
             }
         }
         out.push(s);
     }
+    for c in externals(ctx.dev, &records, checkouts.as_deref().unwrap_or_default()) {
+        let t = Target::external(g, c);
+        let mut s = blank(
+            c.name.clone(),
+            WorkspaceKind::External,
+            Backend::Ovnfs,
+            c.path.clone(),
+        );
+        s.checkout_id = Some(c.id.clone());
+        s.branch = t.branch.clone();
+        fill_dir_status(g, &mut s, ctx.mainline);
+        fill_unharvested(g, ctx, &mut s, &t)?;
+        out.push(s);
+    }
+    Ok(out)
+}
+
+/// 记录的 ovnfs 工作区与外部 checkout（回传导出用来标记未收回）。
+pub fn ovnfs_targets(g: &Git, dev: &Path, tool: Option<&Ovnfs>) -> Result<Vec<Target>> {
+    let Some(tool) = tool else {
+        return Ok(vec![]);
+    };
+    let list = tool.list()?;
+    let records = load(g, dev)?;
+    let mut out: Vec<Target> = records
+        .iter()
+        .filter(|r| r.backend == Backend::Ovnfs && ovnfs::alive(&list, r))
+        .map(Target::recorded)
+        .collect();
+    out.extend(
+        externals(dev, &records, &list)
+            .into_iter()
+            .map(|c| Target::external(g, c)),
+    );
     Ok(out)
 }
 
@@ -214,15 +303,22 @@ pub struct CreateWorkspace {
     pub branch: BranchChoice,
 }
 
-/// 分支被哪个工作区占用（主工作树、其他 worktree、ovnfs 工作区）。
+/// 分支被哪个工作区占用（主工作树、其他 worktree、ovnfs 工作区、外部 checkout）。
 fn occupant(g: &Git, ctx: &Ctx, records: &[Record], branch: &str) -> Result<Option<String>> {
     if let Some(path) = refs::branch_heads(g, ctx.dev, branch)?.1 {
         return Ok(Some(path));
     }
-    Ok(records
+    if let Some(r) = records
         .iter()
         .find(|r| r.backend == Backend::Ovnfs && r.branch == branch)
-        .map(|r| format!("ovnfs 工作区 {}", r.name)))
+    {
+        return Ok(Some(format!("ovnfs 工作区 {}", r.name)));
+    }
+    let list = ovnfs_list(ctx)?;
+    Ok(externals(ctx.dev, records, &list)
+        .into_iter()
+        .find(|c| repo::current_branch(g, Path::new(&c.path)).as_deref() == Some(branch))
+        .map(|c| format!("外部 ovnfs checkout {}（{}）", c.name, c.path)))
 }
 
 pub fn create(g: &Git, ctx: &Ctx, req: &CreateWorkspace) -> Result<WorkspaceStatus> {
@@ -278,7 +374,7 @@ pub fn create(g: &Git, ctx: &Ctx, req: &CreateWorkspace) -> Result<WorkspaceStat
     g.info(format!("已创建工作区 {}：{}", record.name, record.path));
     list(g, ctx)?
         .into_iter()
-        .find(|s| s.name == record.name && !s.main)
+        .find(|s| s.kind == WorkspaceKind::Recorded && s.name == record.name)
         .map_or_else(|| invalid("工作区创建后无法读取状态"), Ok)
 }
 
@@ -290,12 +386,39 @@ fn find(records: &[Record], name: &str) -> Result<Record> {
         .map_or_else(|| invalid(format!("没有名为 {name} 的工作区")), Ok)
 }
 
-/// 刷新基线：让 ovnfs 工作区的 `origin/*` 与标签和开发仓库一致。worktree 共享引用，无需刷新。
-pub fn refresh(g: &Git, ctx: &Ctx, name: &str) -> Result<()> {
-    let r = find(&load(g, ctx.dev)?, name)?;
-    match r.backend {
-        Backend::Worktree => Ok(()),
-        Backend::Ovnfs => ovnfs::refresh(g, ctx.dev, &r),
+/// 按 ID 重新找到外部 checkout，并核对它仍属于本开发仓库。
+fn external_target(g: &Git, ctx: &Ctx, records: &[Record], id: &str) -> Result<Target> {
+    let list = ovnfs_list(ctx)?;
+    externals(ctx.dev, records, &list)
+        .into_iter()
+        .find(|c| c.id == id)
+        .map(|c| Target::external(g, c))
+        .map_or_else(
+            || invalid("外部 checkout 已不存在或不属于本开发仓库，请刷新列表"),
+            Ok,
+        )
+}
+
+/// ovnfs 操作对象；worktree 工作区返回 `None`。
+fn ovnfs_target(g: &Git, ctx: &Ctx, which: &WorkspaceRef) -> Result<Option<Target>> {
+    let records = load(g, ctx.dev)?;
+    match which {
+        WorkspaceRef::Recorded { name } => {
+            let r = find(&records, name)?;
+            Ok((r.backend == Backend::Ovnfs).then(|| Target::recorded(&r)))
+        }
+        WorkspaceRef::External { checkout_id } => {
+            external_target(g, ctx, &records, checkout_id).map(Some)
+        }
+    }
+}
+
+/// 刷新基线：让 ovnfs 工作区或外部 checkout 的 `origin/*` 与标签和开发仓库一致。
+/// worktree 共享引用，无需刷新。
+pub fn refresh(g: &Git, ctx: &Ctx, which: &WorkspaceRef) -> Result<()> {
+    match ovnfs_target(g, ctx, which)? {
+        Some(t) => ovnfs::refresh(g, ctx.dev, &t),
+        None => Ok(()),
     }
 }
 
@@ -310,24 +433,34 @@ pub struct HarvestOutcome {
     pub uncommitted: u32,
 }
 
-/// 收回 ovnfs 工作区分支的提交到开发仓库同名分支。
-pub fn harvest(g: &Git, ctx: &Ctx, name: &str) -> Result<HarvestOutcome> {
+/// 收回 ovnfs 工作区或外部 checkout 当前分支的提交到开发仓库同名分支。
+pub fn harvest(
+    g: &Git,
+    ctx: &Ctx,
+    which: &WorkspaceRef,
+    expected_branch: Option<&str>,
+) -> Result<HarvestOutcome> {
     let _lock = OperationLock::acquire(ctx.dev)?;
-    let r = find(&load(g, ctx.dev)?, name)?;
-    if r.backend != Backend::Ovnfs {
+    let Some(t) = ovnfs_target(g, ctx, which)? else {
         return invalid("worktree 工作区与开发仓库共享分支，无需收回");
+    };
+    if expected_branch.is_some_and(|branch| t.branch.as_deref() != Some(branch)) {
+        return crate::core::error::stale("工作区分支已变化，请刷新后再收回");
     }
-    ovnfs::harvest(g, ctx.dev, &r)
+    ovnfs::harvest(g, ctx.dev, &t)
 }
 
 /// 删除工作区，保留分支。有未提交修改或未收回提交时需要 `confirmed`。
-pub fn remove(g: &Git, ctx: &Ctx, name: &str, confirmed: bool) -> Result<()> {
+pub fn remove(g: &Git, ctx: &Ctx, which: &WorkspaceRef, confirmed: bool) -> Result<()> {
+    let WorkspaceRef::Recorded { name } = which else {
+        return invalid("外部 checkout 不由本应用管理，不能在这里删除");
+    };
     let _lock = OperationLock::acquire(ctx.dev)?;
     let mut records = load(g, ctx.dev)?;
     let r = find(&records, name)?;
     let status = list(g, ctx)?
         .into_iter()
-        .find(|s| !s.main && s.name == name)
+        .find(|s| s.kind == WorkspaceKind::Recorded && &s.name == name)
         .map_or_else(|| invalid("工作区状态不可用"), Ok)?;
     if !status.stale && !confirmed {
         let mut lost = Vec::new();
@@ -349,7 +482,7 @@ pub fn remove(g: &Git, ctx: &Ctx, name: &str, confirmed: bool) -> Result<()> {
         Backend::Ovnfs if status.stale => {}
         Backend::Ovnfs => ovnfs::remove(g, ctx, &r, confirmed)?,
     }
-    records.retain(|x| x.name != name);
+    records.retain(|x| &x.name != name);
     save(g, ctx.dev, records)?;
     g.info(format!(
         "已删除工作区 {name}，分支 {} 保留在开发仓库",
@@ -358,12 +491,29 @@ pub fn remove(g: &Git, ctx: &Ctx, name: &str, confirmed: bool) -> Result<()> {
     Ok(())
 }
 
-/// 记录了 ovnfs 工作区的分支（回传导出用来标记未收回）。
 pub fn records(g: &Git, dev: &Path) -> Result<Vec<Record>> {
     load(g, dev)
 }
 
-pub use ovnfs::unharvested;
+/// 工作区目录：记录的工作区与外部 checkout（打开目录时的允许范围）。
+pub fn dirs(g: &Git, dev: &Path, tool: Option<&Ovnfs>) -> Result<Vec<PathBuf>> {
+    if !repo::is_repo(g, dev) {
+        return Ok(vec![]);
+    }
+    let records = load(g, dev)?;
+    let mut out: Vec<PathBuf> = records.iter().map(|r| PathBuf::from(&r.path)).collect();
+    if let Some(tool) = tool {
+        let list = tool.list()?;
+        out.extend(
+            externals(dev, &records, &list)
+                .into_iter()
+                .map(|c| PathBuf::from(&c.path)),
+        );
+    }
+    Ok(out)
+}
+
+pub use ovnfs::{unharvested, Target};
 
 #[cfg(test)]
 mod tests {

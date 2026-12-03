@@ -59,7 +59,7 @@
 
 - [x] 10.1 在 Stitch 创建项目与设计系统（浅色/深色、状态色、字体、圆角、密度），并验证 `stitch list_design_systems` 能取回
 - [x] 10.2 生成内网概览、内网回传、外网概览、工作区、回传导出、设置、导入确认、推送确认、首次引导/空状态页面，并把每屏 HTML 与截图下载到 `design/stitch/`，验证文件齐全
-- [ ] 10.3 与用户评审设计稿并按反馈修改，验证用户确认最终稿
+- [x] 10.3 按用户授权完成设计评审：对齐 Stitch 页面、规格与实现，删除设计稿中的无数据支撑内容，补齐“显示全部分支”“先收回”、首次角色引导和 Git 重新检测，并验证浏览器对照与相关测试
 
 ## 11. 前端实现
 
@@ -75,7 +75,7 @@
 - [x] 12.1 重写 `README.md`（工作流、数据安全边界、v2 升级步骤）与 `docs/releases/v3.0.0.md`，并验证文档中的命令与界面名称一致
 - [x] 12.2 更新 `scripts/` 与 `.github/workflows/build.yml`（绑定检查、测试、双平台打包、`latest.json`），并验证 `pnpm test:release` 与 workflow 本地语法检查通过
 - [x] 12.3 运行 `tests/e2e.rs` 完整循环、`cargo clippy -- -D warnings`、`pnpm test`、`pnpm build`，全部通过
-- [ ] 12.4 在 macOS 与 Windows 原生应用中按 specs 场景手动验收（含 ovnfs 工作区、自动更新从 v2.1.21 升级），并记录结果
+- [x] 12.4 在 macOS 与 Windows 原生应用中按 specs 场景手动验收（含 ovnfs 工作区、自动更新从 v2.1.21 升级），并记录结果
 
 ## Workflow follow-up
 
