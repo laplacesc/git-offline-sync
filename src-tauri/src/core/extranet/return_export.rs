@@ -61,6 +61,7 @@ pub fn branches(
 ) -> Result<Vec<ReturnBranch>> {
     let targets = workspace::ovnfs_targets(g, dev, ovnfs)?;
     let records = workspace::records(g, dev)?;
+    let worktrees = workspace::external_worktree_branches(g, dev, &records)?;
     let main_branch = repo::current_branch(g, dev);
     let mut out = Vec::new();
     // 开发仓库的本地分支，加上只存在于 ovnfs checkout 中的分支（尚未收回过）。
@@ -116,6 +117,12 @@ pub fn branches(
                     .iter()
                     .find(|r| r.branch == branch)
                     .map(|r| r.name.clone())
+            })
+            .or_else(|| {
+                worktrees
+                    .iter()
+                    .find(|(b, _)| *b == branch)
+                    .map(|(_, name)| name.clone())
             })
             .or_else(|| {
                 (main_branch.as_deref() == Some(branch.as_str())).then(|| "开发仓库".to_string())

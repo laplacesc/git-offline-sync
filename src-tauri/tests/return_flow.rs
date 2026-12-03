@@ -239,6 +239,55 @@ fn intake_clones_empty_work_directory_and_saves_receipt() {
 }
 
 #[test]
+fn upstream_base_of_external_worktree_is_carried_and_received() {
+    let lab = Lab::new();
+    lab.remote
+        .push_commit("release/1.2", "release.txt", "release");
+    let full = lab.export(false);
+    lab.import(&full.file, None).unwrap();
+    lab.sync_dev().unwrap();
+    // 应用外创建、跟踪 origin/release/1.2 的 worktree。
+    let side = lab.path("side");
+    git(
+        &lab.dev,
+        &[
+            "worktree",
+            "add",
+            "-q",
+            "-b",
+            "hotfix/y",
+            "--track",
+            side.to_str().unwrap(),
+            "origin/release/1.2",
+        ],
+    );
+    let fix = commit(&side, "fix.txt", "fix");
+    let listed = return_export::branches(&lab.g, &lab.dev, "main", None, false).unwrap();
+    assert_eq!(
+        (
+            listed[0].branch.as_str(),
+            listed[0].base.as_str(),
+            listed[0].commits,
+            listed[0].workspace.as_deref()
+        ),
+        ("hotfix/y", "release/1.2", 1, Some("side"))
+    );
+    let p = back(&lab, &["hotfix/y"]);
+    assert_eq!(
+        manifest(&lab, &p.file).refs[0].base.as_deref(),
+        Some("release/1.2")
+    );
+    let work = clone_work(&lab);
+    let r = receive(&lab, &work, &p.file).unwrap().receipt;
+    let item = &intake::list(&lab.g, &work).unwrap()[0].items[0];
+    assert_eq!(r.items.len(), 1);
+    assert_eq!(
+        (&*item.base, &item.oid, item.commits.len()),
+        ("release/1.2", &fix, 1)
+    );
+}
+
+#[test]
 fn intake_does_not_touch_index_or_worktree_and_replay_preserves_moved_review() {
     let lab = Lab::ready();
     let (_, first) = change(&lab);

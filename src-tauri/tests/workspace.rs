@@ -13,6 +13,7 @@ use git_offline_sync_lib::core::extranet::workspace::{
     self, Backend, BranchChoice, CreateWorkspace, Ctx, WorkspaceKind, WorkspaceRef, WorkspaceStatus,
 };
 use git_offline_sync_lib::core::ovnfs::{self, Ovnfs};
+use git_offline_sync_lib::core::paths;
 
 use lab::Lab;
 use support::{commit, git};
@@ -306,7 +307,7 @@ fn create_new_branch_from_origin_base_records_base() {
 #[test]
 fn create_from_existing_branch() {
     let env = Env::new();
-    git(env.dev(), &["branch", "topic", "origin/main"]);
+    git(env.dev(), &["branch", "--no-track", "topic", "origin/main"]);
     let tip = env.rev(env.dev(), "topic");
     let ws = env
         .create("topic", Backend::Worktree, existing("topic"))
@@ -325,6 +326,161 @@ fn create_from_existing_branch() {
         .create("a2", Backend::Worktree, existing("feature/a"))
         .unwrap();
     assert_eq!(ws.base.as_deref(), Some("main"));
+}
+
+#[test]
+fn base_prefers_record_then_origin_upstream_then_none() {
+    let env = Env::new();
+    env.lab.remote.push_commit("release", "r.txt", "release");
+    env.advance_mainline("two");
+    let g = &env.lab.g;
+    let base = |b: &str| workspace::base_of(g, env.dev(), b);
+
+    // 上游为 origin/<分支>。
+    git(env.dev(), &["branch", "--track", "up", "origin/release"]);
+    assert_eq!(base("up").as_deref(), Some("release"));
+    // 记录的基准优先于上游。
+    git(env.dev(), &["config", "branch.up.offlineSyncBase", "main"]);
+    assert_eq!(base("up").as_deref(), Some("main"));
+    // 本地分支作为上游（remote = .）不算。
+    git(env.dev(), &["branch", "--track", "local-up", "main"]);
+    assert_eq!(base("local-up"), None);
+    // 其他 remote 的上游不算。
+    git(env.dev(), &["branch", "other-up", "main"]);
+    git(env.dev(), &["config", "branch.other-up.remote", "upstream"]);
+    git(
+        env.dev(),
+        &["config", "branch.other-up.merge", "refs/heads/release"],
+    );
+    assert_eq!(base("other-up"), None);
+    // 没有上游。
+    git(env.dev(), &["branch", "plain", "main"]);
+    assert_eq!(base("plain"), None);
+
+    // 使用已有分支新建工作区时固定基准，之后改上游不影响。
+    git(
+        env.dev(),
+        &["branch", "--track", "pinned", "origin/release"],
+    );
+    let ws = env
+        .create("pinned", Backend::Worktree, existing("pinned"))
+        .unwrap();
+    assert_eq!(ws.base.as_deref(), Some("release"));
+    git(
+        env.dev(),
+        &["branch", "--set-upstream-to=origin/main", "pinned"],
+    );
+    assert_eq!(base("pinned").as_deref(), Some("release"));
+}
+
+fn external_worktree(env: &Env, name: &str, args: &[&str]) -> PathBuf {
+    let dir = env.lab.path(name);
+    let mut a = vec!["worktree", "add", "-q", dir.to_str().unwrap()];
+    a.extend_from_slice(args);
+    git(env.dev(), &a);
+    dir
+}
+
+/// 外部 worktree 按名称排序（`git worktree list` 的顺序不作约定）。
+fn external_worktrees(env: &Env) -> Vec<WorkspaceStatus> {
+    let mut out: Vec<_> = externals(env)
+        .into_iter()
+        .filter(|s| s.backend == Backend::Worktree)
+        .collect();
+    out.sort_by(|a, b| a.name.cmp(&b.name));
+    out
+}
+
+fn canonical(p: &Path) -> PathBuf {
+    std::fs::canonicalize(p).unwrap()
+}
+
+#[test]
+fn external_worktrees_are_listed_once_with_upstream_base() {
+    let env = Env::new();
+    env.lab.remote.push_commit("release", "r.txt", "release");
+    env.advance_mainline("two");
+    let app = env.create_new("app", Backend::Worktree, "feature/app");
+    let xxx = external_worktree(
+        &env,
+        "xxx",
+        &["-b", "feature/xxx", "--track", "origin/release"],
+    );
+    commit(&xxx, "x.txt", "one");
+    std::fs::write(xxx.join("dirty.txt"), "dirty").unwrap();
+    let plain = external_worktree(&env, "plain", &["-b", "plain", "origin/main"]);
+    let detached = external_worktree(&env, "detached", &["--detach", "origin/main"]);
+
+    let list = env.list();
+    // 应用创建的 worktree 只显示一次。
+    assert_eq!(list.iter().filter(|s| s.path == app.path).count(), 1);
+    let ext = external_worktrees(&env);
+    assert_eq!(
+        ext.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(),
+        ["detached", "plain", "xxx"]
+    );
+    let x = &ext[2];
+    assert_eq!(canonical(Path::new(&x.path)), canonical(&xxx));
+    assert_eq!(x.checkout_id, None);
+    assert_eq!(
+        (x.branch.as_deref(), x.base.as_deref(), x.ahead),
+        (Some("feature/xxx"), Some("release"), Some(1))
+    );
+    assert_eq!(x.change_count, 1);
+    assert!(x.head.is_some());
+    // 没有上游：基准为主线。
+    assert_eq!(ext[1].base.as_deref(), Some("main"));
+    assert_eq!(ext[1].ahead, Some(0));
+    // 分离 HEAD：仍列出，没有分支、基准与新提交数。
+    assert_eq!(
+        (
+            ext[0].branch.as_deref(),
+            ext[0].base.as_deref(),
+            ext[0].ahead
+        ),
+        (None, None, None)
+    );
+    assert!(ext[0].head.is_some());
+
+    // 打开目录的允许范围包含外部 worktree。
+    let roots = workspace::dirs(&env.lab.g, env.dev(), None).unwrap();
+    for d in [&xxx, &plain, &detached] {
+        paths::check(d, &roots).unwrap();
+    }
+    let elsewhere = env.lab.path("elsewhere");
+    std::fs::create_dir(&elsewhere).unwrap();
+    assert!(paths::check(&elsewhere, &roots).is_err());
+
+    // 回传导出显示所属工作区，但没有收回目标。
+    let rb = return_export::branches(&env.lab.g, env.dev(), "main", None, false).unwrap();
+    let b = rb.iter().find(|b| b.branch == "feature/xxx").unwrap();
+    assert_eq!(
+        (b.workspace.as_deref(), b.base.as_str(), b.commits),
+        (Some("xxx"), "release", 1)
+    );
+    assert_eq!(b.harvest_target, None);
+
+    // 检出的分支被占用。
+    expect_conflict(
+        env.create("again", Backend::Worktree, existing("feature/xxx")),
+        "xxx",
+    );
+
+    // 目录被删除（prunable）后不再显示。
+    std::fs::remove_dir_all(&plain).unwrap();
+    assert_eq!(
+        external_worktrees(&env)
+            .iter()
+            .map(|s| s.name.as_str())
+            .collect::<Vec<_>>(),
+        ["detached", "xxx"]
+    );
+    // 应用外 `git worktree remove` 后消失。
+    git(
+        env.dev(),
+        &["worktree", "remove", "--force", detached.to_str().unwrap()],
+    );
+    assert_eq!(external_worktrees(&env).len(), 1);
 }
 
 #[test]

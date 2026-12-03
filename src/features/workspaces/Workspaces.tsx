@@ -51,7 +51,7 @@ export function Workspaces({ projectId, root }: { projectId: string; root: strin
       ) : null}
 
       <ul className="space-y-2" aria-label="工作区">
-        {q.data?.map((w) => <WorkspaceRow key={`${w.kind}:${w.checkoutId ?? w.name}`} w={w} projectId={projectId} blocked={blocked} />)}
+        {q.data?.map((w) => <WorkspaceRow key={`${w.kind}:${w.checkoutId ?? w.path}`} w={w} projectId={projectId} blocked={blocked} />)}
       </ul>
 
       {creating ? <NewWorkspaceDialog projectId={projectId} ovnfs={!!ovnfs?.available} onClose={() => setCreating(false)} /> : null}
@@ -101,7 +101,9 @@ function WorkspaceRow({ w, projectId, blocked }: { w: WorkspaceStatus; projectId
           <span className="text-emphasis font-semibold">{main ? "主工作树" : w.name}</span>
           <Badge tone={w.backend === "ovnfs" ? "info" : "neutral"}>{main ? "开发仓库" : w.backend === "ovnfs" ? "ovnfs" : "worktree"}</Badge>
           {external ? (
-            <Tooltip content="在应用外创建的 ovnfs checkout：可以收回和刷新，删除请使用 ovnfs">
+            <Tooltip content={w.backend === "worktree"
+              ? "在应用外创建的 git worktree：删除请使用 git worktree remove"
+              : "在应用外创建的 ovnfs checkout：可以收回和刷新，删除请使用 ovnfs"}>
               <span>
                 <Badge tone="neutral">外部</Badge>
               </span>
@@ -115,7 +117,7 @@ function WorkspaceRow({ w, projectId, blocked }: { w: WorkspaceStatus; projectId
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-fg-secondary">
           <span className="flex items-center gap-1">
             <GitBranch className="size-3.5" aria-hidden />
-            <Mono>{branch ?? "（分离 HEAD）"}</Mono>
+            <Mono>{branch ?? (external && w.backend === "worktree" ? "未检出分支" : "（分离 HEAD）")}</Mono>
             {w.base ? <span className="text-fg-muted">基于 origin/{w.base}</span> : null}
             {w.ahead ? <Badge tone="accent">+{w.ahead}</Badge> : null}
           </span>
