@@ -231,6 +231,10 @@ export type HarvestOutcome_Deserialize = {
 	commits: number,
 	/**  工作区里未提交的修改不会被收回。 */
 	uncommitted: number,
+	/**  工作区改名后随本次收回删除的旧分支。 */
+	retired?: string | null,
+	/**  工作区改名后旧分支被保留的原因。 */
+	keptReason?: string | null,
 };
 
 export type HarvestOutcome_Serialize = {
@@ -240,6 +244,10 @@ export type HarvestOutcome_Serialize = {
 	commits: number,
 	/**  工作区里未提交的修改不会被收回。 */
 	uncommitted: number,
+	/**  工作区改名后随本次收回删除的旧分支。 */
+	retired: string | null,
+	/**  工作区改名后旧分支被保留的原因。 */
+	keptReason: string | null,
 };
 
 /**  用户确认时看到的状态；导入时任何一项变化都要求重新确认。 */
