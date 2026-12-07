@@ -74,8 +74,10 @@ function WorkspaceRow({ w, projectId, blocked }: { w: WorkspaceStatus; projectId
 
   const harvest = () =>
     run("收回提交", async () => {
-      const r = await commands.harvestWorkspace(projectId, workspaceRef(w), null);
+      const r = await commands.harvestWorkspace(projectId, workspaceRef(w), w.currentBranch ?? null);
       toast("success", r.commits ? `已收回 ${r.commits} 个提交到开发仓库的 ${r.branch}` : `分支 ${r.branch} 已是最新`);
+      if (r.retired) toast("info", `已删除开发仓库中的旧分支 ${r.retired}`);
+      if (r.keptReason) toast("warning", `保留旧分支：${r.keptReason}`);
       if (r.uncommitted) toast("warning", `工作区还有 ${r.uncommitted} 个未提交的修改，未包含在收回中`);
     });
 
@@ -127,7 +129,7 @@ function WorkspaceRow({ w, projectId, blocked }: { w: WorkspaceStatus; projectId
             </span>
           ) : null}
         </div>
-        {switched ? <p className="text-label text-warning">目录中检出的是 {w.currentBranch}，与记录的分支 {w.branch} 不同</p> : null}
+        {switched ? <p className="text-label text-warning">{harvestable ? `将收回到 ${w.currentBranch}（记录的分支：${w.branch}）` : `目录中检出的是 ${w.currentBranch}，与记录的分支 ${w.branch} 不同`}</p> : null}
         <Mono className="block truncate text-caption text-fg-muted" title={w.path}>
           {w.path}
         </Mono>

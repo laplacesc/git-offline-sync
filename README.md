@@ -2,9 +2,9 @@
 
 通过 U 盘等移动介质，在内网 GitLab 与外网开发机之间传递代码。内网把 GitLab 的分支和标签打成 Git Bundle 更新包；外网导入后在工作区里开发，再把新提交打成回传包带回内网，确认后推送到 GitLab。两端无需直接联网。
 
-支持 Windows 和 macOS。当前版本：**3.2.0**。
+支持 Windows 和 macOS。当前版本：**3.3.0**。
 
-[下载安装包](https://github.com/laplacesc/git-offline-sync/releases/latest) · [本次更新](docs/releases/v3.2.0.md) · [历史版本](https://github.com/laplacesc/git-offline-sync/releases)
+[下载安装包](https://github.com/laplacesc/git-offline-sync/releases/latest) · [本次更新](docs/releases/v3.3.0.md) · [历史版本](https://github.com/laplacesc/git-offline-sync/releases)
 
 ## 安装
 

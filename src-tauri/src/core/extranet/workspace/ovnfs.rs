@@ -90,19 +90,23 @@ pub struct Target {
     pub name: String,
     pub external: bool,
     pub dir: PathBuf,
-    /// 收回的分支：工作区为记录的分支，外部 checkout 为当前检出的分支（分离 HEAD 时为空）。
+    /// 收回的分支：checkout 当前检出的分支（分离 HEAD 时为空）。
     pub branch: Option<String>,
+    /// 工作区记录的分支；外部 checkout 为空。与 `branch` 不同说明在 checkout 中改过名。
+    pub recorded_branch: Option<String>,
     /// ovnfs checkout ID，用于临时引用名。
     pub id: String,
 }
 
 impl Target {
-    pub fn recorded(r: &Record) -> Self {
+    pub fn recorded(g: &Git, r: &Record) -> Self {
+        let dir = PathBuf::from(&r.path);
         Target {
             name: r.name.clone(),
             external: false,
-            dir: PathBuf::from(&r.path),
-            branch: Some(r.branch.clone()),
+            branch: repo::current_branch(g, &dir),
+            recorded_branch: Some(r.branch.clone()),
+            dir,
             id: r.checkout_id.clone().unwrap_or_else(|| r.name.clone()),
         }
     }
@@ -113,6 +117,7 @@ impl Target {
             name: c.name.clone(),
             external: true,
             branch: repo::current_branch(g, &dir),
+            recorded_branch: None,
             dir,
             id: c.id.clone(),
         }
@@ -188,7 +193,33 @@ pub fn unharvested(g: &Git, dev: &Path, t: &Target) -> Result<Option<(u32, bool)
     ))
 }
 
-pub fn harvest(g: &Git, dev: &Path, t: &Target) -> Result<HarvestOutcome> {
+/// 工作区在 checkout 中改名后，收回时一并删除的开发仓库旧分支及其当时的提交。
+pub struct Retire {
+    pub branch: String,
+    pub oid: String,
+}
+
+/// 旧分支可以删除时返回 CAS 删除，否则返回保留原因。
+fn retire_update(
+    g: &Git,
+    dev: &Path,
+    r: &Retire,
+    new: &str,
+) -> Result<std::result::Result<RefUpdate, String>> {
+    if !repo::is_ancestor(g, dev, &r.oid, new)? {
+        return Ok(Err(format!("{} 有新分支中没有的提交", r.branch)));
+    }
+    if let Some(path) = refs::branch_heads(g, dev, &r.branch)?.1 {
+        return Ok(Err(format!("{} 正被工作树使用（{path}）", r.branch)));
+    }
+    Ok(Ok(RefUpdate {
+        name: format!("refs/heads/{}", r.branch),
+        old: Some(r.oid.clone()),
+        new: None,
+    }))
+}
+
+pub fn harvest(g: &Git, dev: &Path, t: &Target, retire: Option<&Retire>) -> Result<HarvestOutcome> {
     let dir = t.existing_dir()?;
     let Some(branch) = &t.branch else {
         return conflict(format!(
@@ -201,58 +232,74 @@ pub fn harvest(g: &Git, dev: &Path, t: &Target) -> Result<HarvestOutcome> {
     let target = format!("refs/heads/{branch}");
     let heads = refs::unoccupied_heads(g, dev, branch)?;
     let old = repo::resolve(g, dev, &target);
-    if old.as_deref() == Some(new.as_str()) {
-        return Ok(HarvestOutcome {
-            branch: branch.clone(),
-            old,
-            new,
-            commits: 0,
-            uncommitted,
-        });
-    }
+    // 开发仓库已与 checkout 相同时无需 fetch，但仍要处理旧分支（补上上次未完成的清理）。
+    let fetch = old.as_deref() != Some(new.as_str());
     // 先取到私有引用，核对后再用 CAS 更新分支。
     let temp = format!("refs/offline-sync/harvest/{}", t.id);
-    g.run(
-        dev,
-        args![
-            "fetch",
-            "--no-tags",
-            "--no-write-fetch-head",
-            "--",
-            dir,
-            format!("+{target}:{temp}")
-        ],
-    )?;
+    if fetch {
+        g.run(
+            dev,
+            args![
+                "fetch",
+                "--no-tags",
+                "--no-write-fetch-head",
+                "--",
+                dir,
+                format!("+{target}:{temp}")
+            ],
+        )?;
+    }
     let result = (|| -> Result<HarvestOutcome> {
-        if repo::rev_parse(g, dev, &temp)? != new {
-            return conflict("工作区分支在收回过程中发生变化，请重试");
+        let mut update = Vec::new();
+        let mut commits = 0;
+        if fetch {
+            if repo::rev_parse(g, dev, &temp)? != new {
+                return conflict("工作区分支在收回过程中发生变化，请重试");
+            }
+            if let Some(old) = &old {
+                if !repo::is_ancestor(g, dev, old, &new)? {
+                    return conflict(format!(
+                        "开发仓库的 {branch} 有工作区中没有的提交，已拒绝收回；请先在工作区中整合这些提交"
+                    ));
+                }
+            }
+            commits = match &old {
+                Some(old) => repo::count_commits(g, dev, &format!("{old}..{new}"))?,
+                None => count_not_origin(g, dev, &new)?,
+            };
+            update.push(RefUpdate {
+                name: target.clone(),
+                old: old.clone(),
+                new: Some(new.clone()),
+            });
         }
-        if let Some(old) = &old {
-            if !repo::is_ancestor(g, dev, old, &new)? {
-                return conflict(format!(
-                    "开发仓库的 {branch} 有工作区中没有的提交，已拒绝收回；请先在工作区中整合这些提交"
-                ));
+        let (mut retired, mut kept_reason) = (None, None);
+        if let Some(r) = retire {
+            match retire_update(g, dev, r, &new)? {
+                Ok(u) => {
+                    update.push(u);
+                    retired = Some(r.branch.clone());
+                }
+                Err(why) => kept_reason = Some(why),
             }
         }
-        let commits = match &old {
-            Some(old) => repo::count_commits(g, dev, &format!("{old}..{new}"))?,
-            None => count_not_origin(g, dev, &new)?,
-        };
-        let update = [RefUpdate {
-            name: target.clone(),
-            old: old.clone(),
-            new: Some(new.clone()),
-        }];
-        refs::with_locked_heads(g, &heads, &|| refs::apply(g, dev, &update, &|| Ok(())))?;
+        if !update.is_empty() {
+            // 新分支更新与旧分支删除在同一事务中，要么都成功，要么都不变。
+            refs::with_locked_heads(g, &heads, &|| refs::apply(g, dev, &update, &|| Ok(())))?;
+        }
         Ok(HarvestOutcome {
             branch: branch.clone(),
             old: old.clone(),
             new: new.clone(),
             commits,
             uncommitted,
+            retired,
+            kept_reason,
         })
     })();
-    let _ = g.query(dev, args!["update-ref", "-d", &temp]);
+    if fetch {
+        let _ = g.query(dev, args!["update-ref", "-d", &temp]);
+    }
     let out = result?;
     g.info(format!(
         "已收回{} 的 {} 个提交到 {branch}",

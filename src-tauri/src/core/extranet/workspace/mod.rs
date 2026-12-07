@@ -272,7 +272,7 @@ pub fn list(g: &Git, ctx: &Ctx) -> Result<Vec<WorkspaceStatus>> {
         if !s.stale {
             fill_dir_status(g, &mut s, ctx.mainline);
             if r.backend == Backend::Ovnfs {
-                fill_unharvested(g, ctx, &mut s, &Target::recorded(r))?;
+                fill_unharvested(g, ctx, &mut s, &Target::recorded(g, r))?;
             }
         }
         out.push(s);
@@ -323,7 +323,7 @@ pub fn ovnfs_targets(g: &Git, dev: &Path, tool: Option<&Ovnfs>) -> Result<Vec<Ta
     let mut out: Vec<Target> = records
         .iter()
         .filter(|r| r.backend == Backend::Ovnfs && ovnfs::alive(&list, r))
-        .map(Target::recorded)
+        .map(|r| Target::recorded(g, r))
         .collect();
     out.extend(
         externals(dev, &records, &list)
@@ -351,14 +351,23 @@ pub struct CreateWorkspace {
 }
 
 /// 分支被哪个工作区占用（主工作树、其他 worktree、ovnfs 工作区、外部 checkout）。
-fn occupant(g: &Git, ctx: &Ctx, records: &[Record], branch: &str) -> Result<Option<String>> {
+/// ovnfs 工作区记录的分支和 checkout 当前检出的分支都算占用；`skip` 排除指定名称的工作区。
+fn occupant(
+    g: &Git,
+    ctx: &Ctx,
+    records: &[Record],
+    branch: &str,
+    skip: Option<&str>,
+) -> Result<Option<String>> {
     if let Some(path) = refs::branch_heads(g, ctx.dev, branch)?.1 {
         return Ok(Some(path));
     }
-    if let Some(r) = records
-        .iter()
-        .find(|r| r.backend == Backend::Ovnfs && r.branch == branch)
-    {
+    if let Some(r) = records.iter().find(|r| {
+        r.backend == Backend::Ovnfs
+            && Some(r.name.as_str()) != skip
+            && (r.branch == branch
+                || repo::current_branch(g, Path::new(&r.path)).as_deref() == Some(branch))
+    }) {
         return Ok(Some(format!("ovnfs 工作区 {}", r.name)));
     }
     let list = ovnfs_list(ctx)?;
@@ -398,7 +407,7 @@ pub fn create(g: &Git, ctx: &Ctx, req: &CreateWorkspace) -> Result<WorkspaceStat
             (branch.clone(), base_of(g, ctx.dev, branch), None)
         }
     };
-    if let Some(who) = occupant(g, ctx, &records, &branch)? {
+    if let Some(who) = occupant(g, ctx, &records, &branch, None)? {
         return conflict(format!("分支 {branch} 正被 {who} 使用"));
     }
     let record = match req.backend {
@@ -452,7 +461,7 @@ fn ovnfs_target(g: &Git, ctx: &Ctx, which: &WorkspaceRef) -> Result<Option<Targe
     match which {
         WorkspaceRef::Recorded { name } => {
             let r = find(&records, name)?;
-            Ok((r.backend == Backend::Ovnfs).then(|| Target::recorded(&r)))
+            Ok((r.backend == Backend::Ovnfs).then(|| Target::recorded(g, &r)))
         }
         WorkspaceRef::External { checkout_id } => {
             external_target(g, ctx, &records, checkout_id).map(Some)
@@ -478,6 +487,10 @@ pub struct HarvestOutcome {
     pub commits: u32,
     /// 工作区里未提交的修改不会被收回。
     pub uncommitted: u32,
+    /// 工作区改名后随本次收回删除的旧分支。
+    pub retired: Option<String>,
+    /// 工作区改名后旧分支被保留的原因。
+    pub kept_reason: Option<String>,
 }
 
 /// 收回 ovnfs 工作区或外部 checkout 当前分支的提交到开发仓库同名分支。
@@ -494,7 +507,66 @@ pub fn harvest(
     if expected_branch.is_some_and(|branch| t.branch.as_deref() != Some(branch)) {
         return crate::core::error::stale("工作区分支已变化，请刷新后再收回");
     }
-    ovnfs::harvest(g, ctx.dev, &t)
+    // 工作区在 checkout 中改了分支名：收回后更新记录，并尽量删除开发仓库里的旧分支。
+    let renamed = match (&t.recorded_branch, &t.branch) {
+        (Some(old), Some(cur)) if old != cur => Some(old.clone()),
+        _ => None,
+    };
+    let mut kept = None;
+    let mut retire = None;
+    if let Some(old) = &renamed {
+        if let Some(oid) = repo::resolve(g, ctx.dev, &format!("refs/heads/{old}")) {
+            let records = load(g, ctx.dev)?;
+            match occupant(g, ctx, &records, old, Some(&t.name))? {
+                Some(who) => kept = Some(format!("{old} 正被 {who} 使用")),
+                None => {
+                    retire = Some(ovnfs::Retire {
+                        branch: old.clone(),
+                        oid,
+                    })
+                }
+            }
+        }
+    }
+    let mut out = ovnfs::harvest(g, ctx.dev, &t, retire.as_ref())?;
+    if out.kept_reason.is_none() {
+        out.kept_reason = kept;
+    }
+    if let Some(old) = renamed {
+        let mut records = load(g, ctx.dev)?;
+        let r = records
+            .iter_mut()
+            .find(|r| r.name == t.name)
+            .map_or_else(|| invalid("工作区记录已不存在"), Ok)?;
+        r.branch = out.branch.clone();
+        let new_key = format!("branch.{}.{BASE_KEY}", out.branch);
+        let old_key = format!("branch.{old}.{BASE_KEY}");
+        if repo::config_get(g, ctx.dev, &new_key).is_none() {
+            if let Some(base) = r
+                .base
+                .clone()
+                .or_else(|| repo::config_get(g, ctx.dev, &old_key))
+            {
+                g.run(ctx.dev, args!["config", &new_key, base])?;
+            }
+        }
+        if out.retired.is_some() && repo::config_get(g, ctx.dev, &old_key).is_some() {
+            let _ = g.query(ctx.dev, args!["config", "--unset", &old_key]);
+        }
+        save(g, ctx.dev, records)?;
+        g.info(match (&out.retired, &out.kept_reason) {
+            (Some(_), _) => format!(
+                "工作区 {} 的分支已改为 {}，已删除旧分支 {old}",
+                t.name, out.branch
+            ),
+            (None, Some(why)) => format!(
+                "工作区 {} 的分支已改为 {}，保留旧分支 {old}：{why}",
+                t.name, out.branch
+            ),
+            (None, None) => format!("工作区 {} 的分支已改为 {}", t.name, out.branch),
+        });
+    }
+    Ok(out)
 }
 
 /// 删除工作区，保留分支。有未提交修改或未收回提交时需要 `confirmed`。

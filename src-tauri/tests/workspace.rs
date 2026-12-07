@@ -1041,3 +1041,66 @@ fn external_checkout_harvest_refresh_and_no_delete() {
     };
     assert!(workspace::harvest(&env.lab.g, &env.ctx(), &unknown, None).is_err());
 }
+
+#[test]
+fn ovnfs_renamed_branch_is_harvested_and_old_branch_retired() {
+    let Some(env) = Env::with_ovnfs("ovnfs_rename") else {
+        return;
+    };
+    let ws = env.create_new("feat", Backend::Ovnfs, "feature/x");
+    let dir = PathBuf::from(&ws.path);
+    git(&dir, &["branch", "-m", "feature/x", "feature/y"]);
+    let head = commit(&dir, "b.txt", "one");
+
+    let s = env.status("feat");
+    assert_eq!(s.unharvested, Some(1));
+    assert_eq!(s.current_branch.as_deref(), Some("feature/y"));
+    // 改名后的分支被占用，不能再用它新建工作区。
+    git(env.dev(), &["branch", "feature/y", "main"]);
+    expect_conflict(
+        env.create("other", Backend::Ovnfs, existing("feature/y")),
+        "feat",
+    );
+    git(env.dev(), &["branch", "-D", "feature/y"]);
+
+    let out = workspace::harvest(&env.lab.g, &env.ctx(), &rec("feat"), Some("feature/y")).unwrap();
+    assert_eq!((out.branch.as_str(), out.commits), ("feature/y", 1));
+    assert_eq!(out.retired.as_deref(), Some("feature/x"));
+    assert_eq!(env.rev(env.dev(), "refs/heads/feature/y"), head);
+    assert!(!env.has_branch("feature/x"));
+    assert!(git(env.dev(), &["for-each-ref", "refs/offline-sync"]).is_empty());
+    let s = env.status("feat");
+    assert_eq!(
+        (s.branch.as_deref(), s.unharvested),
+        (Some("feature/y"), Some(0))
+    );
+    assert_eq!(
+        workspace::base_of(&env.lab.g, env.dev(), "feature/y").as_deref(),
+        Some("main")
+    );
+}
+
+#[test]
+fn ovnfs_renamed_branch_keeps_old_branch_when_not_safe_to_delete() {
+    let Some(env) = Env::with_ovnfs("ovnfs_rename_keep") else {
+        return;
+    };
+    // 旧分支被开发仓库主工作树检出：保留。
+    let ws = env.create_new("feat", Backend::Ovnfs, "feature/x");
+    let dir = PathBuf::from(&ws.path);
+    git(&dir, &["branch", "-m", "feature/x", "feature/y"]);
+    let head = commit(&dir, "b.txt", "one");
+    git(env.dev(), &["checkout", "-q", "feature/x"]);
+    let out = workspace::harvest(&env.lab.g, &env.ctx(), &rec("feat"), None).unwrap();
+    assert!(out.retired.is_none() && out.kept_reason.is_some());
+    assert_eq!(env.rev(env.dev(), "refs/heads/feature/y"), head);
+    assert!(env.has_branch("feature/x"));
+    assert_eq!(env.status("feat").branch.as_deref(), Some("feature/y"));
+
+    // 分离 HEAD 时拒绝收回。
+    git(&dir, &["checkout", "-q", "--detach"]);
+    expect_conflict(
+        workspace::harvest(&env.lab.g, &env.ctx(), &rec("feat"), None),
+        "未检出分支",
+    );
+}
