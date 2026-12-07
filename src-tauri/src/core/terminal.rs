@@ -227,6 +227,8 @@ pub struct Launch {
     pub wait: bool,
     /// Windows：为控制台程序新建窗口。
     pub new_console: bool,
+    /// 优先尝试：在已打开的终端窗口中新建标签页（程序与参数）；失败时退回 `program`。
+    pub tab: Option<(PathBuf, Vec<OsString>)>,
 }
 
 fn os(s: impl Into<OsString>) -> OsString {
@@ -241,6 +243,7 @@ fn preset_launch(def: &PresetDef, found: &Path, dir: &Path) -> Launch {
         args: vec![os("-a"), found.into(), dir.into()],
         wait: true,
         new_console: false,
+        tab: None,
     };
     match def.id {
         // Tern CLI：`tern DIR` 在 DIR 打开新标签页。
@@ -248,11 +251,19 @@ fn preset_launch(def: &PresetDef, found: &Path, dir: &Path) -> Launch {
             l.program = found.join("Contents/MacOS/tern");
             l.args = vec![dir.into()];
             l.wait = false;
+            l.tab = Some((
+                l.program.clone(),
+                vec![os("new"), os("tab"), os("--cwd"), dir.into()],
+            ));
         }
         "wezterm" => {
             l.program = found.join("Contents/MacOS/wezterm");
             l.args = vec![os("start"), os("--cwd"), dir.into()];
             l.wait = false;
+            l.tab = Some((
+                l.program.clone(),
+                vec![os("cli"), os("spawn"), os("--cwd"), dir.into()],
+            ));
         }
         "windows-terminal" => {
             l.program = found.into();
@@ -301,6 +312,7 @@ fn custom_launch(path: &str, args: &[String], dir: &Path) -> Launch {
             args: a,
             wait: true,
             new_console: false,
+            tab: None,
         };
     }
     Launch {
@@ -309,6 +321,7 @@ fn custom_launch(path: &str, args: &[String], dir: &Path) -> Launch {
         args: replaced,
         wait: false,
         new_console: cfg!(windows),
+        tab: None,
     }
 }
 
@@ -323,6 +336,7 @@ pub fn launch_for(t: &Terminal, dir: &Path) -> Result<Launch> {
                     args: vec![],
                     wait: false,
                     new_console: false,
+                    tab: None,
                 });
             };
             let found = locate(def).ok_or_else(|| not_installed(def.name))?;
@@ -352,9 +366,42 @@ fn not_installed(name: &str) -> SyncError {
     ))
 }
 
+/// 运行“新建标签页”命令，最多等 5 秒；成功退出返回 true。终端没在运行或命令不支持时返回 false，由调用方退回新开窗口。
+fn try_tab(program: &Path, args: &[OsString], dir: &Path) -> bool {
+    let Ok(mut child) = Command::new(program)
+        .args(args)
+        .current_dir(dir)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+    else {
+        return false;
+    };
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return status.success(),
+            Ok(None) if std::time::Instant::now() < deadline => {
+                std::thread::sleep(std::time::Duration::from_millis(50))
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return false;
+            }
+        }
+    }
+}
+
 /// 在目录中打开终端。
 pub fn open(t: &Terminal, dir: &Path) -> Result<()> {
     let l = launch_for(t, dir)?;
+    if let Some((program, args)) = &l.tab {
+        if try_tab(program, args, dir) {
+            return Ok(());
+        }
+    }
     let mut cmd = Command::new(&l.program);
     cmd.args(&l.args).current_dir(dir).stdin(Stdio::null());
     #[cfg(windows)]
@@ -458,6 +505,13 @@ mod tests {
         let tern = preset_launch(find_def("tern").unwrap(), &app("Tern.app"), dir);
         assert_eq!(tern.program, app("Tern.app/Contents/MacOS/tern"));
         assert_eq!(tern.args, vec![os("/w")]);
+        assert_eq!(
+            tern.tab,
+            Some((
+                app("Tern.app/Contents/MacOS/tern"),
+                vec![os("new"), os("tab"), os("--cwd"), os("/w")]
+            ))
+        );
         let iterm = preset_launch(find_def("iterm2").unwrap(), &app("iTerm.app"), dir);
         assert_eq!(iterm.program, PathBuf::from("/usr/bin/open"));
         assert_eq!(
@@ -467,6 +521,10 @@ mod tests {
         assert!(iterm.wait);
         let wez = preset_launch(find_def("wezterm").unwrap(), &app("WezTerm.app"), dir);
         assert_eq!(wez.args, vec![os("start"), os("--cwd"), os("/w")]);
+        assert_eq!(
+            wez.tab.unwrap().1,
+            vec![os("cli"), os("spawn"), os("--cwd"), os("/w")]
+        );
         let bundle = custom_launch("/Applications/Foo.app", &["{dir}".into()], dir);
         assert_eq!(
             bundle.args,
