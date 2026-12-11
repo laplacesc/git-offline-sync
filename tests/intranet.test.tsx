@@ -110,3 +110,25 @@ describe("内网回传推送确认", () => {
     expect(calls.execute_push).toBeUndefined();
   });
 });
+
+describe("内网回传分支名复制", () => {
+  beforeEach(resetApp);
+
+  it("复制接收分支与原分支名；接收分支已清理时没有复制按钮", async () => {
+    const item = returns.receipts[0].items[0];
+    const cleaned = { ...item, source: "feature/y", local: "review/1/feature/y", reviewExists: false, state: "cleaned" as const };
+    mockCommands({
+      environment: () => environment(),
+      intranet_returns: () => ({ ...returns, receipts: [{ ...returns.receipts[0], items: [item, cleaned] }] }),
+    });
+    const user = userEvent.setup();
+    renderUI(<IntranetReturns projectId="p1" workDir="/w" />);
+
+    await user.click(await screen.findByRole("button", { name: "复制分支名 review/1/feature/x" }));
+    expect(await navigator.clipboard.readText()).toBe("review/1/feature/x");
+    await user.click(screen.getByRole("button", { name: "复制分支名 feature/x" }));
+    expect(await navigator.clipboard.readText()).toBe("feature/x");
+    expect(screen.getByRole("button", { name: "复制分支名 feature/y" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "复制分支名 review/1/feature/y" })).toBeNull();
+  });
+});

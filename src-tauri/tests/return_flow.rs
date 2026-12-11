@@ -11,7 +11,7 @@ use std::sync::Arc;
 use git_offline_sync_lib::core::error::{Result, SyncError};
 use git_offline_sync_lib::core::extranet::return_export::{self, ReturnExport, ReturnSpec};
 use git_offline_sync_lib::core::extranet::workspace::{
-    self, Backend, BranchChoice, CreateWorkspace, Ctx,
+    self, Backend, BaseSource, BranchChoice, CreateWorkspace, Ctx,
 };
 use git_offline_sync_lib::core::git::{Git, LogEvent, LogKind};
 use git_offline_sync_lib::core::intranet::intake::{self, IntakeOutcome, IntakeSpec, ItemState};
@@ -284,6 +284,79 @@ fn upstream_base_of_external_worktree_is_carried_and_received() {
     assert_eq!(
         (&*item.base, &item.oid, item.commits.len()),
         ("release/1.2", &fix, 1)
+    );
+}
+
+#[test]
+fn branch_created_inside_workspace_exports_workspace_base_and_pins_it() {
+    let lab = Lab::new();
+    lab.remote
+        .push_commit("release/1.2", "release.txt", "release");
+    let full = lab.export(false);
+    lab.import(&full.file, None).unwrap();
+    lab.sync_dev().unwrap();
+    let ws = workspace(&lab, "yong-hu-guan-li", "feature/rel", "release/1.2");
+    git(&ws, &["checkout", "-q", "-b", "hotfix/x"]);
+    commit(&ws, "fix.txt", "fix");
+    // 不在任何工作区、也没有上游的分支：按主线并提醒。
+    git(&lab.dev, &["branch", "--no-track", "orphan", "origin/main"]);
+    commit_on(&lab, "orphan");
+
+    let listed = return_export::branches(&lab.g, &lab.dev, "main", None, false).unwrap();
+    let hotfix = listed.iter().find(|b| b.branch == "hotfix/x").unwrap();
+    assert_eq!(
+        (
+            hotfix.base.as_str(),
+            hotfix.base_source,
+            hotfix.workspace.as_deref()
+        ),
+        (
+            "release/1.2",
+            BaseSource::Workspace,
+            Some("yong-hu-guan-li")
+        )
+    );
+
+    let p = back(&lab, &["hotfix/x", "orphan"]);
+    let m = manifest(&lab, &p.file);
+    let base = |name: &str| {
+        m.refs
+            .iter()
+            .find(|r| r.name == format!("refs/heads/{name}"))
+            .and_then(|r| r.base.clone())
+    };
+    assert_eq!(base("hotfix/x").as_deref(), Some("release/1.2"));
+    assert_eq!(base("orphan").as_deref(), Some("main"));
+    assert!(
+        p.warnings
+            .iter()
+            .any(|w| w == "orphan 未找到基准，已按主线 main 记录"),
+        "{:?}",
+        p.warnings
+    );
+    assert!(!p.warnings.iter().any(|w| w.starts_with("hotfix/x")));
+
+    // 导出后基准已固化：切回原分支也不变。
+    git(&ws, &["checkout", "-q", "feature/rel"]);
+    let listed = return_export::branches(&lab.g, &lab.dev, "main", None, true).unwrap();
+    let hotfix = listed.iter().find(|b| b.branch == "hotfix/x").unwrap();
+    assert_eq!(
+        (hotfix.base.as_str(), hotfix.base_source),
+        ("release/1.2", BaseSource::Recorded)
+    );
+}
+
+/// 在开发仓库的临时 worktree 中给分支加一个提交。
+fn commit_on(lab: &Lab, branch: &str) {
+    let dir = lab.path(&format!("tmp-{branch}"));
+    git(
+        &lab.dev,
+        &["worktree", "add", "-q", dir.to_str().unwrap(), branch],
+    );
+    commit(&dir, "orphan.txt", "orphan");
+    git(
+        &lab.dev,
+        &["worktree", "remove", "--force", dir.to_str().unwrap()],
     );
 }
 

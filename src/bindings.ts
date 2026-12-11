@@ -92,6 +92,17 @@ export type AppError_Serialize = {
 
 export type Backend = "worktree" | "ovnfs";
 
+/**  分支基准的来源。 */
+export type BaseSource = 
+/**  `branch.<b>.offlineSyncBase`。 */
+"recorded" | 
+/**  指向 `origin/<分支>` 的上游。 */
+"upstream" | 
+/**  检出该分支的记录工作区的基准。 */
+"workspace" | 
+/**  以上都没有，按主线推断。 */
+"mainline";
+
 export type BranchChoice = 
 /**  从 `origin/<base>` 新建分支。 */
 { mode: "new"; branch: string; base: string } | 
@@ -680,6 +691,7 @@ export type ReturnBranch = ReturnBranch_Serialize | ReturnBranch_Deserialize;
 export type ReturnBranch_Deserialize = {
 	branch: string,
 	base: string,
+	baseSource: BaseSource,
 	/**  不在任何 `origin/*` 中的提交数。 */
 	commits: number,
 	head?: CommitInfo | null,
@@ -694,6 +706,7 @@ export type ReturnBranch_Deserialize = {
 export type ReturnBranch_Serialize = {
 	branch: string,
 	base: string,
+	baseSource: BaseSource,
 	/**  不在任何 `origin/*` 中的提交数。 */
 	commits: number,
 	head: CommitInfo | null,
