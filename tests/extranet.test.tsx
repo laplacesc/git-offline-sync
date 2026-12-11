@@ -5,6 +5,7 @@ import type { ExtranetOverview as Overview, ExtranetSide, ImportPreview, Manifes
 import { ExtranetOverview } from "@/features/extranet/ExtranetOverview";
 import { ReturnExport } from "@/features/returns/ReturnExport";
 import { environment, extranetProject, mockCommands, renderUI, resetApp } from "./helpers";
+import { toasts } from "@/app/runtime";
 
 const project = extranetProject as Project & { side: ExtranetSide };
 
@@ -123,7 +124,7 @@ describe("回传导出", () => {
   it("显示全部时仍只导出有提交的分支，收回后的分支可被选择", async () => {
     const user = userEvent.setup();
     const target = { kind: "external", checkoutId: "checkout-42" } as const;
-    const main: ReturnBranch = { branch: "main", base: "main", commits: 0, head: null, workspace: null, unharvested: 0, harvestTarget: null };
+    const main: ReturnBranch = { branch: "main", base: "main", baseSource: "recorded", commits: 0, head: null, workspace: null, unharvested: 0, harvestTarget: null };
     let feature: ReturnBranch = { ...main, branch: "feature/ext", workspace: "ext", unharvested: 2, harvestTarget: target };
     const calls = mockCommands({
       environment: () => environment(),
@@ -147,5 +148,27 @@ describe("回传导出", () => {
     await user.click(screen.getByRole("checkbox", { name: "全选可回传分支" }));
     await user.click(screen.getByRole("button", { name: "导出回传包 #1" }));
     expect(calls.export_return).toEqual([{ projectId: project.id, branches: ["feature/ext"] }]);
+  });
+
+  it("分支名可复制且不改变勾选；按主线推断的基准带提醒", async () => {
+    const user = userEvent.setup();
+    const hotfix: ReturnBranch = { branch: "hotfix/648383", base: "CT_REL", baseSource: "workspace", commits: 1, head: null, workspace: "yong-hu-guan-li", unharvested: 0, harvestTarget: null };
+    const orphan: ReturnBranch = { ...hotfix, branch: "orphan", base: "main", baseSource: "mainline", workspace: null };
+    mockCommands({
+      environment: () => environment(),
+      extranet_overview: () => overview([]),
+      return_branches: () => [hotfix, orphan],
+    });
+    renderUI(<ReturnExport project={project} />);
+
+    const box = await screen.findByRole("checkbox", { name: "选择 hotfix/648383" });
+    await user.click(screen.getByRole("button", { name: "复制分支名 hotfix/648383" }));
+    expect(await navigator.clipboard.readText()).toBe("hotfix/648383");
+    expect(box.getAttribute("aria-checked")).toBe("false");
+    await waitFor(() => expect(toasts.get().some((t) => t.title === "已复制分支名")).toBe(true));
+
+    expect(screen.getAllByLabelText("按主线推断")).toHaveLength(1);
+    const row = screen.getByRole("checkbox", { name: "选择 orphan" }).closest("tr")!;
+    expect(within(row).getByLabelText("按主线推断")).toBeTruthy();
   });
 });

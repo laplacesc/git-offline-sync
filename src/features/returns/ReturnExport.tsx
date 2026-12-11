@@ -8,7 +8,7 @@ import { errorText, shortSha } from "@/lib/format";
 import { keys } from "@/app/config";
 import { useBlocked } from "@/app/nav";
 import { run, toast } from "@/app/runtime";
-import { PackageTable, PathLine } from "../shared";
+import { BranchName, PackageTable, PathLine } from "../shared";
 
 export function ReturnExport({ project }: { project: Project & { side: ExtranetSide } }) {
   const blocked = useBlocked();
@@ -109,12 +109,25 @@ export function ReturnExport({ project }: { project: Project & { side: ExtranetS
               {list.map((b) => {
                 const target = b.harvestTarget;
                 return (
-                  <tr key={b.branch} className="hover:bg-muted/50">
+                  <tr key={b.branch} className="group hover:bg-muted/50">
                     <Td>
                       <Checkbox aria-label={`选择 ${b.branch}`} disabled={!b.commits} checked={b.commits > 0 && picked.has(b.branch)} onCheckedChange={(v) => toggle(b.branch, v === true)} />
                     </Td>
-                    <Td className="font-mono">{b.branch}</Td>
-                    <Td className="font-mono text-fg-secondary">{b.base}</Td>
+                    <Td>
+                      <BranchName name={b.branch} />
+                    </Td>
+                    <Td className="font-mono text-fg-secondary">
+                      {b.baseSource === "mainline" ? (
+                        <Tooltip content="未找到记录的基准、上游或所在工作区，按主线推断；可设置 branch.<分支>.offlineSyncBase 指定">
+                          <span tabIndex={0} className="inline-flex items-center gap-1 text-warning">
+                            <CircleAlert className="size-3.5" aria-label="按主线推断" />
+                            {b.base}
+                          </span>
+                        </Tooltip>
+                      ) : (
+                        b.base
+                      )}
+                    </Td>
                     <Td className="text-right font-mono">{b.commits}</Td>
                     <Td className="max-w-0 truncate">
                       {b.head ? <><Mono className="text-accent">{shortSha(b.head.sha)}</Mono> {b.head.subject}</> : null}

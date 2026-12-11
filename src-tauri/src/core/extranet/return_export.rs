@@ -20,6 +20,7 @@ use crate::core::store::OperationLock;
 pub struct ReturnBranch {
     pub branch: String,
     pub base: String,
+    pub base_source: workspace::BaseSource,
     /// 不在任何 `origin/*` 中的提交数。
     pub commits: u32,
     pub head: Option<CommitInfo>,
@@ -61,6 +62,7 @@ pub fn branches(
 ) -> Result<Vec<ReturnBranch>> {
     let targets = workspace::ovnfs_targets(g, dev, ovnfs)?;
     let records = workspace::records(g, dev)?;
+    let bases = workspace::BaseResolver::new(g, &records, mainline);
     let worktrees = workspace::external_worktree_branches(g, dev, &records)?;
     let main_branch = repo::current_branch(g, dev);
     let mut out = Vec::new();
@@ -118,6 +120,7 @@ pub fn branches(
                     .find(|r| r.branch == branch)
                     .map(|r| r.name.clone())
             })
+            .or_else(|| bases.workspace_of(&branch).map(str::to_string))
             .or_else(|| {
                 worktrees
                     .iter()
@@ -127,8 +130,10 @@ pub fn branches(
             .or_else(|| {
                 (main_branch.as_deref() == Some(branch.as_str())).then(|| "开发仓库".to_string())
             });
+        let (base, base_source) = bases.resolve(g, dev, &branch);
         out.push(ReturnBranch {
-            base: workspace::base_of(g, dev, &branch).unwrap_or_else(|| mainline.to_string()),
+            base,
+            base_source,
             head: if local {
                 repo::last_commit(g, dev, &name)
             } else {
@@ -178,7 +183,10 @@ pub fn export(g: &Git, spec: &ReturnSpec) -> Result<ReturnExport> {
         .into_iter()
         .map(|w| format!("{} 有未提交的修改，这些修改不会被导出", w.path))
         .collect();
+    let records = workspace::records(g, spec.dev)?;
+    let bases = workspace::BaseResolver::new(g, &records, &state.mainline);
     let mut refs = Vec::new();
+    let mut pins = Vec::new();
     let mut total = 0;
     for branch in spec.branches {
         if !package::valid_branch(branch) {
@@ -191,8 +199,14 @@ pub fn export(g: &Git, spec: &ReturnSpec) -> Result<ReturnExport> {
             return invalid(format!("{branch} 没有需要回传的新提交"));
         }
         total += commits;
-        let base =
-            workspace::base_of(g, spec.dev, branch).unwrap_or_else(|| state.mainline.clone());
+        let (base, source) = bases.resolve(g, spec.dev, branch);
+        match source {
+            workspace::BaseSource::Workspace => pins.push((branch, base.clone())),
+            workspace::BaseSource::Mainline => {
+                warnings.push(format!("{branch} 未找到基准，已按主线 {base} 记录"))
+            }
+            _ => {}
+        }
         if !repo::rev_exists(g, spec.dev, &format!("refs/remotes/origin/{base}")) {
             warnings.push(format!("{branch} 的基准分支 {base} 已不在镜像中"));
         }
@@ -248,6 +262,12 @@ pub fn export(g: &Git, spec: &ReturnSpec) -> Result<ReturnExport> {
         &state,
     )?;
     g.info(format!("已导出回传包 {payload}"));
+    // 发布成功后固化从工作区推断的基准；失败只提醒，包已发布。
+    for (branch, base) in pins {
+        if let Err(e) = workspace::pin_base(g, spec.dev, branch, &base) {
+            warnings.push(format!("无法记录 {branch} 的基准 {base}：{e}"));
+        }
+    }
     Ok(ReturnExport {
         file: payload,
         seq,

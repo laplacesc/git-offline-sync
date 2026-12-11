@@ -8,7 +8,7 @@ import { errorText, formatSize, formatTime } from "@/lib/format";
 import { keys } from "@/app/config";
 import { useBlocked } from "@/app/nav";
 import { run, toast } from "@/app/runtime";
-import { PathLine, Stat } from "../shared";
+import { BranchName, PathLine, Stat } from "../shared";
 import { PushDialog } from "./PushDialog";
 
 const itemState: Record<ItemView["state"], { label: string; tone: Tone }> = {
@@ -223,8 +223,10 @@ function ReturnDetail({
               </thead>
               <tbody>
                 {manifest.refs.map((r) => (
-                  <tr key={r.name}>
-                    <Td className="font-mono">{r.name.replace(/^refs\/heads\//, "")}</Td>
+                  <tr key={r.name} className="group">
+                    <Td>
+                      <BranchName name={r.name.replace(/^refs\/heads\//, "")} />
+                    </Td>
                     <Td className="font-mono text-fg-secondary">{r.base ?? manifest.mainline}</Td>
                     <Td className="font-mono text-accent">{r.oid.slice(0, 8)}</Td>
                   </tr>
@@ -261,9 +263,11 @@ function ItemRow({
     });
 
   return (
-    <tr className="hover:bg-muted/50">
-      <Td className="font-mono">{item.source}</Td>
-      <Td className="font-mono text-fg-secondary">{item.reviewExists ? item.local : "—"}</Td>
+    <tr className="group hover:bg-muted/50">
+      <Td>
+        <BranchName name={item.source} />
+      </Td>
+      <Td className="text-fg-secondary">{item.reviewExists ? <BranchName name={item.local} /> : "—"}</Td>
       <Td className="text-right font-mono" title={item.commits.map((c) => `${c.sha.slice(0, 8)} ${c.subject}`).join("\n")}>
         {item.commits.length}
       </Td>

@@ -1,6 +1,6 @@
 import { FolderOpen } from "lucide-react";
 import { commands, type PackageEntry } from "@/bindings";
-import { Badge, Button, Mono, Td, Th, Table, Tooltip, type Tone } from "@/ui";
+import { Badge, Button, CopyButton, Mono, Td, Th, Table, Tooltip, type Tone } from "@/ui";
 import { errorText, formatSize, formatTime, kindLabel, shortSeries } from "@/lib/format";
 import { toast } from "@/app/runtime";
 
@@ -14,6 +14,23 @@ export function revealPath(projectId: string, path: string, file = false) {
 /** 在设置中选择的终端里打开项目内的目录。 */
 export function openTerminal(projectId: string, path: string) {
   void commands.openTerminal(projectId, path).catch((e) => toast("error", "无法打开终端", errorText(e)));
+}
+
+/** 可选中、可复制的分支名。 */
+export function BranchName({ name }: { name: string }) {
+  return (
+    <span className="inline-flex max-w-full items-center gap-1">
+      <Mono className="truncate" title={name}>
+        {name}
+      </Mono>
+      <CopyButton
+        text={name}
+        label={`分支名 ${name}`}
+        onCopied={() => toast("success", "已复制分支名", name)}
+        onError={(e) => toast("error", "无法复制", errorText(e))}
+      />
+    </span>
+  );
 }
 
 export function PathLine({ projectId, label, path }: { projectId: string; label: string; path: string }) {

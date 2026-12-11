@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Checkbox as CheckboxPrimitive, Dialog as DialogPrimitive, RadioGroup as RadioPrimitive, Select as SelectPrimitive, Tooltip as TooltipPrimitive } from "radix-ui";
-import { Check, ChevronDown, LoaderCircle, X } from "lucide-react";
+import { Check, ChevronDown, Copy, LoaderCircle, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /* ---------------- Button ---------------- */
@@ -38,6 +38,45 @@ export function Button({ variant = "secondary", size = "md", loading, disabled, 
       {loading ? <LoaderCircle className="animate-spin" aria-hidden /> : null}
       {children}
     </button>
+  );
+}
+
+/* ---------------- CopyButton ---------------- */
+
+/** 复制文本到剪贴板的图标按钮；行未悬停时调淡（不隐藏，键盘可达）。 */
+export function CopyButton({ text, label, onCopied, onError, className }: {
+  text: string;
+  label: string;
+  onCopied?: () => void;
+  onError?: (e: unknown) => void;
+  className?: string;
+}) {
+  const [copied, setCopied] = React.useState(false);
+  React.useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(t);
+  }, [copied]);
+  return (
+    <Button
+      size="icon"
+      variant="ghost"
+      aria-label={`复制${label}`}
+      title={`复制${label}`}
+      className={cn("size-6 opacity-40 group-hover:opacity-100 focus-visible:opacity-100 [&_svg]:size-3.5", copied && "text-success opacity-100", className)}
+      onClick={(e) => {
+        e.stopPropagation();
+        navigator.clipboard.writeText(text).then(
+          () => {
+            setCopied(true);
+            onCopied?.();
+          },
+          (err: unknown) => onError?.(err),
+        );
+      }}
+    >
+      {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+    </Button>
   );
 }
 

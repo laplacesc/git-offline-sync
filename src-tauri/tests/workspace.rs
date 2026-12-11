@@ -10,7 +10,8 @@ use std::path::{Path, PathBuf};
 use git_offline_sync_lib::core::error::SyncError;
 use git_offline_sync_lib::core::extranet::return_export;
 use git_offline_sync_lib::core::extranet::workspace::{
-    self, Backend, BranchChoice, CreateWorkspace, Ctx, WorkspaceKind, WorkspaceRef, WorkspaceStatus,
+    self, Backend, BaseResolver, BaseSource, BranchChoice, CreateWorkspace, Ctx, WorkspaceKind,
+    WorkspaceRef, WorkspaceStatus,
 };
 use git_offline_sync_lib::core::ovnfs::{self, Ovnfs};
 use git_offline_sync_lib::core::paths;
@@ -106,6 +107,12 @@ impl Env {
 
     fn rev(&self, dir: &Path, rev: &str) -> String {
         git(dir, &["rev-parse", rev])
+    }
+
+    /// 按统一规则解析分支基准。
+    fn base(&self, branch: &str) -> (String, BaseSource) {
+        let records = workspace::records(&self.lab.g, self.dev()).unwrap();
+        BaseResolver::new(&self.lab.g, &records, "main").resolve(&self.lab.g, self.dev(), branch)
     }
 
     fn has_branch(&self, branch: &str) -> bool {
@@ -263,8 +270,8 @@ fn create_new_branch_from_origin_base_records_base() {
         "feature/login"
     );
     assert_eq!(
-        workspace::base_of(&env.lab.g, env.dev(), "feature/login").as_deref(),
-        Some("main")
+        env.base("feature/login"),
+        ("main".into(), BaseSource::Recorded)
     );
     // 不跟踪上游，避免误推。
     assert!(
@@ -288,8 +295,8 @@ fn create_new_branch_from_origin_base_records_base() {
         .unwrap();
     assert_eq!(env.rev(env.dev(), "refs/heads/fix/rel"), release_tip);
     assert_eq!(
-        workspace::base_of(&env.lab.g, env.dev(), "fix/rel").as_deref(),
-        Some("release")
+        env.base("fix/rel"),
+        ("release".into(), BaseSource::Recorded)
     );
     assert_eq!(ws.base.as_deref(), Some("release"));
 
@@ -329,22 +336,22 @@ fn create_from_existing_branch() {
 }
 
 #[test]
-fn base_prefers_record_then_origin_upstream_then_none() {
+fn base_prefers_record_then_origin_upstream_then_workspace_then_mainline() {
     let env = Env::new();
     env.lab.remote.push_commit("release", "r.txt", "release");
     env.advance_mainline("two");
-    let g = &env.lab.g;
-    let base = |b: &str| workspace::base_of(g, env.dev(), b);
+    let base = |b: &str| env.base(b);
+    let mainline = ("main".to_string(), BaseSource::Mainline);
 
     // 上游为 origin/<分支>。
     git(env.dev(), &["branch", "--track", "up", "origin/release"]);
-    assert_eq!(base("up").as_deref(), Some("release"));
+    assert_eq!(base("up"), ("release".into(), BaseSource::Upstream));
     // 记录的基准优先于上游。
     git(env.dev(), &["config", "branch.up.offlineSyncBase", "main"]);
-    assert_eq!(base("up").as_deref(), Some("main"));
+    assert_eq!(base("up"), ("main".into(), BaseSource::Recorded));
     // 本地分支作为上游（remote = .）不算。
     git(env.dev(), &["branch", "--track", "local-up", "main"]);
-    assert_eq!(base("local-up"), None);
+    assert_eq!(base("local-up"), mainline);
     // 其他 remote 的上游不算。
     git(env.dev(), &["branch", "other-up", "main"]);
     git(env.dev(), &["config", "branch.other-up.remote", "upstream"]);
@@ -352,10 +359,10 @@ fn base_prefers_record_then_origin_upstream_then_none() {
         env.dev(),
         &["config", "branch.other-up.merge", "refs/heads/release"],
     );
-    assert_eq!(base("other-up"), None);
-    // 没有上游。
+    assert_eq!(base("other-up"), mainline);
+    // 没有上游，也不在任何工作区中。
     git(env.dev(), &["branch", "plain", "main"]);
-    assert_eq!(base("plain"), None);
+    assert_eq!(base("plain"), mainline);
 
     // 使用已有分支新建工作区时固定基准，之后改上游不影响。
     git(
@@ -370,7 +377,39 @@ fn base_prefers_record_then_origin_upstream_then_none() {
         env.dev(),
         &["branch", "--set-upstream-to=origin/main", "pinned"],
     );
-    assert_eq!(base("pinned").as_deref(), Some("release"));
+    assert_eq!(base("pinned"), ("release".into(), BaseSource::Recorded));
+}
+
+#[test]
+fn branch_created_inside_workspace_takes_workspace_base() {
+    let env = Env::new();
+    env.lab.remote.push_commit("release", "r.txt", "release");
+    env.advance_mainline("two");
+    let ws = env
+        .create("rel", Backend::Worktree, new_branch("fix/rel", "release"))
+        .unwrap();
+    let dir = PathBuf::from(&ws.path);
+    git(&dir, &["checkout", "-q", "-b", "feat-x"]);
+    commit(&dir, "x.txt", "x");
+
+    assert_eq!(
+        base_and_workspace(&env, "feat-x"),
+        ("release".into(), BaseSource::Workspace, Some("rel".into()))
+    );
+    // 离开工作区后没有可推断的来源（列表只读，不固化）。
+    git(&dir, &["checkout", "-q", "fix/rel"]);
+    assert_eq!(env.base("feat-x"), ("main".into(), BaseSource::Mainline));
+    assert!(
+        support::git_raw(env.dev(), &["config", "branch.feat-x.offlineSyncBase"])
+            .stdout
+            .is_empty()
+    );
+}
+
+fn base_and_workspace(env: &Env, branch: &str) -> (String, BaseSource, Option<String>) {
+    let listed = return_export::branches(&env.lab.g, env.dev(), "main", None, false).unwrap();
+    let b = listed.into_iter().find(|b| b.branch == branch).unwrap();
+    (b.base, b.base_source, b.workspace)
 }
 
 fn external_worktree(env: &Env, name: &str, args: &[&str]) -> PathBuf {
@@ -1074,10 +1113,7 @@ fn ovnfs_renamed_branch_is_harvested_and_old_branch_retired() {
         (s.branch.as_deref(), s.unharvested),
         (Some("feature/y"), Some(0))
     );
-    assert_eq!(
-        workspace::base_of(&env.lab.g, env.dev(), "feature/y").as_deref(),
-        Some("main")
-    );
+    assert_eq!(env.base("feature/y"), ("main".into(), BaseSource::Recorded));
 }
 
 #[test]
