@@ -2,9 +2,9 @@
 
 通过 U 盘等移动介质，在内网 GitLab 与外网开发机之间传递代码。内网把 GitLab 的分支和标签打成 Git Bundle 更新包；外网导入后在工作区里开发，再把新提交打成回传包带回内网，确认后推送到 GitLab。两端无需直接联网。
 
-支持 Windows 和 macOS。当前版本：**3.3.0**。
+支持 Windows 和 macOS。当前版本：**3.4.0**。
 
-[下载安装包](https://github.com/laplacesc/git-offline-sync/releases/latest) · [本次更新](docs/releases/v3.3.0.md) · [历史版本](https://github.com/laplacesc/git-offline-sync/releases)
+[下载安装包](https://github.com/laplacesc/git-offline-sync/releases/latest) · [本次更新](docs/releases/v3.4.0.md) · [历史版本](https://github.com/laplacesc/git-offline-sync/releases)
 
 ## 安装
 
@@ -71,6 +71,8 @@ macOS 未签名安装包首次打开时，可尝试右键应用选择“打开�
 2. 把回传包拷贝到内网传输目录。内网「回传」页选择包，点 **接收**。分支以 `review/<序号>/<原分支名>` 接收到工作仓库；缺少依赖时会自动从 GitLab 拉取一次。重复接收同一个包不会产生副作用。
 3. 对每个分支可以 **快进本地分支**（分叉或检出目录有修改时拒绝），或 **推送…**。推送前会冻结计划并展示源提交、目标分支、远程地址、远程当前提交和将推送的提交；非快进推送需要额外勾选，并只以显式 lease 覆盖。推送后重新读取远程核实结果，无法核实时显示“结果未知”。
 4. 处理完后点 **清理接收分支**，只删除 `review/` 分支，保留接收记录和本地分支。
+
+回传导出和回传页中的分支名后都有复制按钮，可以把完整分支名复制到终端或 GitLab 中使用；分支名文字也可以手动选中。
 
 ![外网回传导出：核对未收回提交并导出回传包](docs/images/extranet-return-export.png)
 
