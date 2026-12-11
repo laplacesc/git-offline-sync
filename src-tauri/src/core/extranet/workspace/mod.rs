@@ -89,14 +89,93 @@ fn valid_name(name: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '_' | '-'))
 }
 
-/// 分支基准：应用记录的基准 → 指向 `origin/<分支>` 的上游 → `None`（调用方回退到主线）。
-pub fn base_of(g: &Git, dev: &Path, branch: &str) -> Option<String> {
-    repo::config_get(g, dev, &format!("branch.{branch}.{BASE_KEY}")).or_else(|| {
-        (repo::config_get(g, dev, &format!("branch.{branch}.remote")).as_deref() == Some("origin"))
-            .then(|| repo::config_get(g, dev, &format!("branch.{branch}.merge")))
-            .flatten()
-            .and_then(|m| m.strip_prefix("refs/heads/").map(str::to_string))
-    })
+/// 分支基准的来源。
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, Type, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum BaseSource {
+    /// `branch.<b>.offlineSyncBase`。
+    Recorded,
+    /// 指向 `origin/<分支>` 的上游。
+    Upstream,
+    /// 检出该分支的记录工作区的基准。
+    Workspace,
+    /// 以上都没有，按主线推断。
+    Mainline,
+}
+
+/// 显式基准：应用记录的基准 → 指向 `origin/<分支>` 的上游。
+fn explicit_base(g: &Git, dev: &Path, branch: &str) -> Option<(String, BaseSource)> {
+    if let Some(b) = repo::config_get(g, dev, &format!("branch.{branch}.{BASE_KEY}")) {
+        return Some((b, BaseSource::Recorded));
+    }
+    (repo::config_get(g, dev, &format!("branch.{branch}.remote")).as_deref() == Some("origin"))
+        .then(|| repo::config_get(g, dev, &format!("branch.{branch}.merge")))
+        .flatten()
+        .and_then(|m| m.strip_prefix("refs/heads/").map(str::to_string))
+        .map(|b| (b, BaseSource::Upstream))
+}
+
+/// 把基准固化为 `branch.<b>.offlineSyncBase`。
+pub fn pin_base(g: &Git, dev: &Path, branch: &str, base: &str) -> Result<()> {
+    g.run(
+        dev,
+        args!["config", format!("branch.{branch}.{BASE_KEY}"), base],
+    )?;
+    Ok(())
+}
+
+/// 统一的分支基准解析：记录的基准 → 上游 → 所在记录工作区的基准 → 主线。
+/// 构造时读取一次每个记录工作区当前检出的分支。
+pub struct BaseResolver {
+    mainline: String,
+    /// 当前检出的分支 → 检出它的记录工作区（名称、记录的基准）。
+    checked_out: std::collections::HashMap<String, Vec<(String, Option<String>)>>,
+}
+
+impl BaseResolver {
+    pub fn new(g: &Git, records: &[Record], mainline: &str) -> Self {
+        let mut checked_out = std::collections::HashMap::<String, Vec<_>>::new();
+        for r in records {
+            if let Some(b) = repo::current_branch(g, Path::new(&r.path)) {
+                checked_out
+                    .entry(b)
+                    .or_default()
+                    .push((r.name.clone(), r.base.clone()));
+            }
+        }
+        Self {
+            mainline: mainline.to_string(),
+            checked_out,
+        }
+    }
+
+    pub fn resolve(&self, g: &Git, dev: &Path, branch: &str) -> (String, BaseSource) {
+        explicit_base(g, dev, branch)
+            .or_else(|| {
+                self.workspace_base(branch)
+                    .map(|b| (b, BaseSource::Workspace))
+            })
+            .unwrap_or_else(|| (self.mainline.clone(), BaseSource::Mainline))
+    }
+
+    /// 检出该分支的记录工作区的基准；多个工作区基准不一致时不采用。
+    fn workspace_base(&self, branch: &str) -> Option<String> {
+        let mut bases = self
+            .checked_out
+            .get(branch)?
+            .iter()
+            .filter_map(|(_, b)| b.as_deref());
+        let first = bases.next()?;
+        bases.all(|b| b == first).then(|| first.to_string())
+    }
+
+    /// 当前检出该分支的记录工作区名称。
+    pub fn workspace_of(&self, branch: &str) -> Option<&str> {
+        self.checked_out
+            .get(branch)
+            .and_then(|v| v.first())
+            .map(|(name, _)| name.as_str())
+    }
 }
 
 /// 列表项的来源。
@@ -239,6 +318,8 @@ fn fill_unharvested(g: &Git, ctx: &Ctx, s: &mut WorkspaceStatus, t: &Target) -> 
 /// 列出主工作树、全部记录的工作区、外部 git worktree 与外部 ovnfs checkout。
 pub fn list(g: &Git, ctx: &Ctx) -> Result<Vec<WorkspaceStatus>> {
     let checkouts = ctx.ovnfs.map(|o| o.list()).transpose()?;
+    let records = load(g, ctx.dev)?;
+    let bases = BaseResolver::new(g, &records, ctx.mainline);
     let current = repo::current_branch(g, ctx.dev);
     let mut main = blank(
         "开发仓库".into(),
@@ -246,11 +327,14 @@ pub fn list(g: &Git, ctx: &Ctx) -> Result<Vec<WorkspaceStatus>> {
         Backend::Worktree,
         ctx.dev.display().to_string(),
     );
-    main.base = current.as_deref().and_then(|b| base_of(g, ctx.dev, b));
+    main.base = current
+        .as_deref()
+        .map(|b| bases.resolve(g, ctx.dev, b))
+        .filter(|(_, src)| *src != BaseSource::Mainline)
+        .map(|(b, _)| b);
     main.branch = current;
     fill_dir_status(g, &mut main, ctx.mainline);
     let mut out = vec![main];
-    let records = load(g, ctx.dev)?;
     for r in &records {
         let mut s = blank(
             r.name.clone(),
@@ -284,10 +368,7 @@ pub fn list(g: &Git, ctx: &Ctx) -> Result<Vec<WorkspaceStatus>> {
             Backend::Worktree,
             w.path.clone(),
         );
-        s.base = w
-            .branch
-            .as_deref()
-            .map(|b| base_of(g, ctx.dev, b).unwrap_or_else(|| ctx.mainline.to_string()));
+        s.base = w.branch.as_deref().map(|b| bases.resolve(g, ctx.dev, b).0);
         s.branch = w.branch;
         fill_dir_status(g, &mut s, ctx.mainline);
         if s.branch.is_none() {
@@ -404,7 +485,11 @@ pub fn create(g: &Git, ctx: &Ctx, req: &CreateWorkspace) -> Result<WorkspaceStat
             if !repo::rev_exists(g, ctx.dev, &format!("refs/heads/{branch}")) {
                 return invalid(format!("开发仓库中没有分支 {branch}"));
             }
-            (branch.clone(), base_of(g, ctx.dev, branch), None)
+            (
+                branch.clone(),
+                explicit_base(g, ctx.dev, branch).map(|(b, _)| b),
+                None,
+            )
         }
     };
     if let Some(who) = occupant(g, ctx, &records, &branch, None)? {
@@ -415,10 +500,7 @@ pub fn create(g: &Git, ctx: &Ctx, req: &CreateWorkspace) -> Result<WorkspaceStat
         Backend::Ovnfs => ovnfs::create(g, ctx, &req.name, &branch, start.as_deref())?,
     };
     if let Some(base) = &base {
-        g.run(
-            ctx.dev,
-            args!["config", format!("branch.{branch}.{BASE_KEY}"), base],
-        )?;
+        pin_base(g, ctx.dev, &branch, base)?;
     }
     let record = Record {
         base,
