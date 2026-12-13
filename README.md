@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/icon/app-icon.svg" alt="Git 离线同步" width="128" height="128">
+  <img src="assets/icon/app-icon-windows.svg" alt="Git 离线同步" width="128" height="128">
 </p>
 
 <h1 align="center">Git 离线同步（git-offline-sync）</h1>
