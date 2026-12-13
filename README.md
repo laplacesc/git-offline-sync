@@ -1,4 +1,8 @@
-# Git 离线同步（git-offline-sync）
+<p align="center">
+  <img src="assets/icon/app-icon.svg" alt="Git 离线同步" width="128" height="128">
+</p>
+
+<h1 align="center">Git 离线同步（git-offline-sync）</h1>
 
 通过 U 盘等移动介质，在内网 GitLab 与外网开发机之间传递代码。内网把 GitLab 的分支和标签打成 Git Bundle 更新包；外网导入后在工作区里开发，再把新提交打成回传包带回内网，确认后推送到 GitLab。两端无需直接联网。
 
