@@ -3,7 +3,7 @@ import { createStore } from "@/lib/store";
 import { useEnvironment } from "./config";
 import { operation } from "./runtime";
 
-export type Page = "overview" | "returns" | "workspaces" | "returnExport" | "settings";
+export type Page = "overview" | "returns" | "workspaces" | "returnExport" | "activity" | "settings";
 export const page = createStore<Page>("overview");
 
 /** 设置页正在新建项目（而不是编辑当前项目）。 */

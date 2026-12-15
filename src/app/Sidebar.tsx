@@ -1,5 +1,5 @@
 import { DropdownMenu } from "radix-ui";
-import { ArrowDownToLine, Check, ChevronsUpDown, FolderGit2, LayoutDashboard, Plus, Settings, Upload } from "lucide-react";
+import { Activity, ArrowDownToLine, Check, ChevronsUpDown, FolderGit2, LayoutDashboard, Plus, Settings, Upload } from "lucide-react";
 import type { AppConfig, Project } from "@/bindings";
 import { Badge } from "@/ui";
 import { cn } from "@/lib/cn";
@@ -12,11 +12,13 @@ const NAV: Record<"intranet" | "extranet", { page: Page; label: string; icon: ty
   intranet: [
     { page: "overview", label: "概览", icon: LayoutDashboard },
     { page: "returns", label: "回传", icon: ArrowDownToLine },
+    { page: "activity", label: "活动", icon: Activity },
   ],
   extranet: [
     { page: "overview", label: "概览", icon: LayoutDashboard },
     { page: "workspaces", label: "工作区", icon: FolderGit2 },
     { page: "returnExport", label: "回传导出", icon: Upload },
+    { page: "activity", label: "活动", icon: Activity },
   ],
 };
 

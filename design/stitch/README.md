@@ -19,6 +19,9 @@
 | `08-push-confirm.html/.png` | 推送确认对话框 | `1557ffaa9438426caa79d4b1f647c0e9` |
 | `09-onboarding.html/.png` | 首次引导 + 未找到 Git | `3d0324beba2340efad30e38d65aa0d1f` |
 | `10-app-icon.html/.png` | 应用图标设计稿（三个方案） | `fc9a9ef14370492cb51c13b8313da67a` |
+| `11-activity.html/.png` | 活动页：失败操作详情（变更 `activity-history`） | `61103238f4aa4b5e993c6adcc767d8ae` |
+| `11-activity-dark.html/.png` | 活动页（深色）：重启后的推送记录与业务结果 | `3c551e64188b41c780bad283bb0fcba1` |
+| `11-activity-running.html/.png` | 活动页：运行中操作、实时输出与状态栏 | `e86b77bfdd504024aa4ec0465b1967af` |
 
 Stitch 项目里还留有每个页面较早的版本。上表列出的是最终版本，也就是这里下载的版本。
 
@@ -111,7 +114,7 @@ macOS 红绿灯：`#FF5F56`（描边 `#E0443E`）、`#FFBD2E`（描边 `#DEA123`
 - 窗口：1200×760（`w-[1200px] h-[760px]`）。
 - 标题栏 / macOS 拖拽区：28px（`h-7`）。
 - 侧边栏宽度：220px（`w-[220px]`）。
-- 日志面板高度：140px（`h-[140px]`）。
+- 日志面板高度：140px（`h-[140px]`）。变更 `activity-history` 实施后取消底部日志面板，日志改在活动页（`11-activity*`）显示；`log-*` 令牌用于活动页的输出区域。
 - 状态栏高度：28px（`h-7`）。
 - 表格行：36px（`h-9`）。按钮：32px（`h-8`），小按钮 28px（`h-7`）。
 - 对话框宽度：600px（导入确认）、640px（推送确认）、520px（新建工作区）。
@@ -124,4 +127,5 @@ macOS 红绿灯：`#FF5F56`（描边 `#E0443E`）、`#FFBD2E`（描边 `#DEA123`
 - `05-return-export` 的截图为 5120×4096，窗口外留白较多。
 - `06-settings` 的提交身份控件没有分别显示「姓名」「邮箱」标签；折叠日志标题旁显示了 `terminal` 图标的文本；HTML `<title>` 仍为 `GOS 离线同步 v3.2.0`（窗口内不显示，产品版本以应用为准）。
 - `08-push-confirm` 的背景页仍显示旧版回传详情中的 SHA 和分支处理状态。
+- `11-activity*` 的部分表面色由 Stitch 主题生成，与上表略有出入（深色稿卡片比 `card` 略亮，窗口外背景偏紫）。实现映射：“执行中”徽标用 `accent`/`accent-subtle`，“推送未确认”用 `warning`，“已取消”用 `fg-muted`。
 - 以上偏差只影响示例呈现，不新增产品功能；实现按应用规格与本表令牌验收。

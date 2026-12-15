@@ -7,6 +7,7 @@ use specta::Type;
 use tauri::AppHandle;
 
 use super::{extranet_side, mutate, ovnfs, project, query, transfer_file, CmdResult};
+use crate::core::activity::{kind_label, ActivityDetail, Fact, Summarize};
 use crate::core::config::{ExtranetSide, Project};
 use crate::core::error::Result;
 use crate::core::extranet::dev_repo::{self, DevRepoStatus, Identity};
@@ -91,6 +92,33 @@ pub struct ImportResult {
     pub dev_sync_error: Option<String>,
 }
 
+impl Summarize for ImportResult {
+    fn detail(&self) -> Option<ActivityDetail> {
+        let o = &self.outcome;
+        let mut facts = vec![Fact {
+            label: "文件".into(),
+            value: o.file.clone(),
+        }];
+        if let Some(e) = &self.dev_sync_error {
+            facts.push(Fact {
+                label: "开发仓库同步失败".into(),
+                value: e.clone(),
+            });
+        }
+        Some(ActivityDetail {
+            summary: format!(
+                "#{} · {} · 新增 {} 更新 {} 删除 {}",
+                o.seq,
+                kind_label(o.kind),
+                o.added,
+                o.updated,
+                o.deleted
+            ),
+            facts,
+        })
+    }
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn import_package(
@@ -102,7 +130,7 @@ pub async fn import_package(
     let p = project(&app, &project_id)?;
     let side = extranet_side(&p)?.clone();
     let payload = transfer_file(&p, &file)?;
-    mutate(app, "导入更新包", move |g| {
+    mutate(app, &project_id, "导入更新包", move |g| {
         let outcome = mirror_import::import(
             g,
             &PathBuf::from(&p.mirror_dir),
@@ -125,7 +153,7 @@ pub async fn import_package(
 pub async fn sync_dev_repo(app: AppHandle, project_id: String) -> CmdResult<DevRepoStatus> {
     let p = project(&app, &project_id)?;
     let side = extranet_side(&p)?.clone();
-    mutate(app, "同步开发仓库", move |g| {
+    mutate(app, &project_id, "同步开发仓库", move |g| {
         sync_dev(g, &p, &side)?;
         Ok(dev_repo::status(
             g,
@@ -162,7 +190,7 @@ pub async fn export_return(
 ) -> CmdResult<ReturnExport> {
     let p = project(&app, &project_id)?;
     let dev = PathBuf::from(&extranet_side(&p)?.dev_repo);
-    mutate(app, "导出回传包", move |g| {
+    mutate(app, &project_id, "导出回传包", move |g| {
         return_export::export(
             g,
             &ReturnSpec {

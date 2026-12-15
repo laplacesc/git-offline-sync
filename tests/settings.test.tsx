@@ -1,10 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AppConfig, TerminalOptions } from "@/bindings";
-import { applyTheme } from "@/app/config";
-import { LogPanel } from "@/app/LogPanel";
-import { logs } from "@/app/runtime";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { config, environment, extranetProject, mockCommands, renderUI, resetApp } from "./helpers";
 
@@ -40,29 +37,5 @@ describe("终端设置", () => {
 
     await waitFor(() => expect(calls.save_config).toHaveLength(1));
     expect((calls.save_config[0].config as AppConfig).terminal).toEqual({ kind: "preset", id: "tern" });
-  });
-});
-
-describe("日志面板", () => {
-  beforeEach(() => {
-    resetApp();
-    logs.set([]);
-  });
-
-  it("切换主题后保留已有日志", async () => {
-    mockCommands({ environment: () => environment() });
-    logs.set([
-      { seq: 1, kind: "cmd", text: "git fetch origin", ts: 0 },
-      { seq: 2, kind: "stderr", text: "warning: x", ts: 0 },
-    ]);
-    renderUI(<LogPanel />);
-    expect(await screen.findByText("$ git fetch origin")).toBeTruthy();
-
-    act(() => applyTheme("dark"));
-    expect(document.documentElement.dataset.theme).toBe("dark");
-    act(() => applyTheme("light"));
-    expect(document.documentElement.dataset.theme).toBe("light");
-    expect(screen.getByText("$ git fetch origin")).toBeTruthy();
-    expect(screen.getByText("warning: x")).toBeTruthy();
   });
 });

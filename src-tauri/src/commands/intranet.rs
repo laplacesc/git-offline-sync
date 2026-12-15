@@ -57,7 +57,7 @@ pub async fn intranet_overview(app: AppHandle, project_id: String) -> CmdResult<
 pub async fn create_mirror(app: AppHandle, project_id: String) -> CmdResult<MirrorStatus> {
     let p = project(&app, &project_id)?;
     let url = intranet_side(&p)?.gitlab_url.clone();
-    mutate(app, "创建内网镜像", move |g| {
+    mutate(app, &project_id, "创建内网镜像", move |g| {
         export::create_mirror(g, &url, &PathBuf::from(&p.mirror_dir))
     })
     .await
@@ -68,7 +68,7 @@ pub async fn create_mirror(app: AppHandle, project_id: String) -> CmdResult<Mirr
 pub async fn fetch_mirror(app: AppHandle, project_id: String) -> CmdResult<MirrorStatus> {
     let p = project(&app, &project_id)?;
     intranet_side(&p)?;
-    mutate(app, "从 GitLab 拉取", move |g| {
+    mutate(app, &project_id, "从 GitLab 拉取", move |g| {
         let mirror = PathBuf::from(&p.mirror_dir);
         export::fetch(g, &mirror)?;
         export::status(g, &mirror)
@@ -86,7 +86,7 @@ pub async fn export_package(
 ) -> CmdResult<ExportOutcome> {
     let p = project(&app, &project_id)?;
     intranet_side(&p)?;
-    mutate(app, "导出更新包", move |g| {
+    mutate(app, &project_id, "导出更新包", move |g| {
         export::export(
             g,
             &ExportSpec {
@@ -135,7 +135,7 @@ pub async fn intake_return(
     let p = project(&app, &project_id)?;
     let side = intranet_side(&p)?.clone();
     let payload = transfer_file(&p, &file)?;
-    mutate(app, "接收回传", move |g| {
+    mutate(app, &project_id, "接收回传", move |g| {
         intake::import(
             g,
             &IntakeSpec {
@@ -161,7 +161,7 @@ pub async fn fast_forward_return(
 ) -> CmdResult<String> {
     let p = project(&app, &project_id)?;
     let work = PathBuf::from(&intranet_side(&p)?.work_dir);
-    mutate(app, "快进本地分支", move |g| {
+    mutate(app, &project_id, "快进本地分支", move |g| {
         intake::fast_forward(g, &work, &key, &branch)
     })
     .await
@@ -176,7 +176,7 @@ pub async fn cleanup_return(
 ) -> CmdResult<Vec<String>> {
     let p = project(&app, &project_id)?;
     let work = PathBuf::from(&intranet_side(&p)?.work_dir);
-    mutate(app, "清理接收分支", move |g| {
+    mutate(app, &project_id, "清理接收分支", move |g| {
         intake::cleanup(g, &work, &key)
     })
     .await
@@ -191,7 +191,7 @@ pub async fn prepare_push(
 ) -> CmdResult<PushPlan> {
     let p = project(&app, &project_id)?;
     let work = PathBuf::from(&intranet_side(&p)?.work_dir);
-    mutate(app, "检查推送", move |g| {
+    mutate(app, &project_id, "检查推送", move |g| {
         push::prepare(
             g,
             &work,
@@ -213,7 +213,7 @@ pub async fn execute_push(
 ) -> CmdResult<PushOutcome> {
     let p = project(&app, &project_id)?;
     intranet_side(&p)?;
-    mutate(app, "推送到 GitLab", move |g| {
+    mutate(app, &project_id, "推送到 GitLab", move |g| {
         push::execute(g, &PathBuf::from(&p.mirror_dir), &plan_id, force)
     })
     .await

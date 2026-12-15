@@ -40,13 +40,22 @@ pub enum LogKind {
     Stderr,
     Info,
     Error,
+    /// 命令结束：`code` 为退出码（超时、取消或无法启动时为空），`duration_ms` 为耗时。
+    Exit,
 }
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
 pub struct LogEvent {
     pub kind: LogKind,
     pub text: String,
     pub ts: u64,
+    /// 所属修改操作；由命令层记录器填写。
+    pub op: Option<u32>,
+    /// 操作内的命令序号（从 0 开始）；不属于某条命令的信息为空。
+    pub cmd: Option<u32>,
+    pub code: Option<i32>,
+    pub duration_ms: Option<u32>,
 }
 
 pub type Logger = dyn Fn(LogEvent) + Send + Sync;
@@ -282,7 +291,7 @@ mod windows_job {
     }
 }
 
-fn now_ms() -> u64 {
+pub fn now_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
@@ -358,6 +367,23 @@ impl<'a> Git<'a> {
             kind,
             text: redact(&text.into()),
             ts: now_ms(),
+            op: None,
+            cmd: None,
+            code: None,
+            duration_ms: None,
+        });
+    }
+
+    /// 结束最近一条已发出 `Cmd` 的命令。
+    pub fn emit_exit(&self, code: Option<i32>, started: Instant) {
+        (self.log)(LogEvent {
+            kind: LogKind::Exit,
+            text: String::new(),
+            ts: now_ms(),
+            op: None,
+            cmd: None,
+            code,
+            duration_ms: Some(u32::try_from(started.elapsed().as_millis()).unwrap_or(u32::MAX)),
         });
     }
 
@@ -406,10 +432,11 @@ impl<'a> Git<'a> {
         if self.control.as_ref().is_some_and(|c| c.is_cancelled()) {
             return Err(SyncError::Cancelled);
         }
+        let cmd = self.build(cwd, args)?;
         if echo_stdout {
             self.emit(LogKind::Cmd, Self::display(args));
         }
-        self.exec_command(self.build(cwd, args)?, stdin, echo_stdout)
+        self.exec_command(cmd, stdin, echo_stdout)
     }
 
     fn exec_command(
@@ -430,18 +457,30 @@ impl<'a> Git<'a> {
     ) -> Result<()> {
         self.check_cancelled()?;
         let args = args!["update-ref", "--no-deref", "--stdin"];
+        let cmd = self.build(Some(cwd), &args)?;
         self.emit(LogKind::Cmd, Self::display(&args));
         let input = format!("start\n{updates}prepare\n");
-        let out = self.exec_command_prepared(
-            self.build(Some(cwd), &args)?,
-            Some(&input),
-            true,
-            Some(validate),
-        )?;
+        let out = self.exec_command_prepared(cmd, Some(&input), true, Some(validate))?;
         self.check(&args, out).map(|_| ())
     }
 
+    /// 回显的命令在所有出口（成功、非零退出、超时、取消、无法启动）都发出 `Exit`。
     fn exec_command_prepared(
+        &self,
+        cmd: Command,
+        stdin: Option<&str>,
+        echo_stdout: bool,
+        validate: Option<&(dyn Fn() -> Result<()> + Sync)>,
+    ) -> Result<GitOutput> {
+        let started = Instant::now();
+        let result = self.spawn_and_wait(cmd, stdin, echo_stdout, validate);
+        if echo_stdout {
+            self.emit_exit(result.as_ref().ok().map(|o| o.code), started);
+        }
+        result
+    }
+
+    fn spawn_and_wait(
         &self,
         mut cmd: Command,
         stdin: Option<&str>,
@@ -858,6 +897,41 @@ mod tests {
         assert!(!text.contains("secret123"));
         assert!(!text.contains("secret456"));
         assert!(text.contains("example.test/repo"));
+    }
+
+    /// 回显命令的四种结束路径各发一个 `Exit`。
+    #[cfg(unix)]
+    #[test]
+    fn every_echoed_command_ends_with_one_exit_event() {
+        fn exits(script: &str, setup: impl FnOnce(Git) -> Git) -> Vec<Option<i32>> {
+            let (_dir, bin) = fake_git(script);
+            let events = Arc::new(Mutex::new(Vec::new()));
+            let captured = events.clone();
+            let logger = move |e: LogEvent| captured.lock().unwrap().push(e);
+            let _ = setup(Git::new(Some(&bin), &logger)).exec(None, &[], None, true);
+            let events = events.lock().unwrap();
+            assert_eq!(events.first().map(|e| e.kind), Some(LogKind::Cmd));
+            events
+                .iter()
+                .filter(|e| e.kind == LogKind::Exit)
+                .inspect(|e| assert!(e.duration_ms.is_some()))
+                .map(|e| e.code)
+                .collect()
+        }
+        assert_eq!(exits("echo ok", |g| g), vec![Some(0)]);
+        assert_eq!(exits("exit 3", |g| g), vec![Some(3)]);
+        assert_eq!(
+            exits("sleep 30", |g| g.with_timeout(Duration::from_millis(50))),
+            vec![None]
+        );
+        let control = Arc::new(OperationControl::default());
+        let cancel = control.clone();
+        let canceller = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(50));
+            cancel.cancel();
+        });
+        assert_eq!(exits("sleep 30", |g| g.with_control(control)), vec![None]);
+        canceller.join().unwrap();
     }
 
     #[cfg(unix)]

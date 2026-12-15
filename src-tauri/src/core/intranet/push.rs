@@ -268,10 +268,17 @@ pub fn discard(plan_id: &str) {
     tag = "result"
 )]
 pub enum PushOutcome {
-    /// 远程目标已核实等于源提交。
-    Pushed { target: String },
+    /// 远程目标已核实等于源提交。`from` 为推送前的远程值（新建分支时为空）。
+    Pushed {
+        target: String,
+        branch: String,
+        from: Option<String>,
+        to: String,
+        commits: u32,
+    },
     /// 无法确认：远程当前值与 Git 输出。
     Unknown {
+        branch: String,
         remote_oid: Option<String>,
         detail: String,
     },
@@ -336,13 +343,19 @@ pub fn execute(g: &Git, mirror: &Path, plan_id: &str, force: bool) -> Result<Pus
             g.info(format!("已核实推送 {}", plan.target_ref));
             Ok(PushOutcome::Pushed {
                 target: plan.target_ref.clone(),
+                branch: plan.branch.clone(),
+                from: plan.remote_oid.clone(),
+                to: oid,
+                commits: plan.commits.len() as u32,
             })
         }
         Ok(actual) => Ok(PushOutcome::Unknown {
+            branch: plan.branch.clone(),
             remote_oid: actual,
             detail: detail(String::new()),
         }),
         Err(e) => Ok(PushOutcome::Unknown {
+            branch: plan.branch.clone(),
             remote_oid: None,
             detail: detail(format!(
                 "\n无法核验远程目标，推送可能已经生效：{}",

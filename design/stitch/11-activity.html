@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Git 离线同步 - 活动</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-highest": "#e3e1ec",
+            "inverse-primary": "#b4c5ff",
+            "on-background": "#1a1b22",
+            "primary-container": "#2563eb",
+            "on-surface": "#1a1b22",
+            "on-error": "#ffffff",
+            "inverse-surface": "#2f3038",
+            "surface-container-high": "#e8e7f1",
+            "surface-bright": "#fbf8ff",
+            "on-secondary-container": "#62626b",
+            "surface-container": "#eeedf7",
+            "on-secondary-fixed-variant": "#46464f",
+            "background": "#fbf8ff",
+            "on-tertiary-fixed": "#001d31",
+            "tertiary-container": "#0073ae",
+            "on-primary": "#ffffff",
+            "secondary-container": "#e0dee9",
+            "secondary": "#5e5e67",
+            "tertiary": "#005a89",
+            "on-surface-variant": "#434655",
+            "on-tertiary": "#ffffff",
+            "outline": "#737686",
+            "tertiary-fixed-dim": "#93ccff",
+            "tertiary-fixed": "#cce5ff",
+            "surface-tint": "#0053db",
+            "surface-variant": "#e3e1ec",
+            "primary-fixed-dim": "#b4c5ff",
+            "error": "#ba1a1a",
+            "on-primary-container": "#eeefff",
+            "surface-dim": "#dad9e3",
+            "secondary-fixed": "#e3e1ec",
+            "primary-fixed": "#dbe1ff",
+            "surface-container-low": "#f4f2fd",
+            "outline-variant": "#c3c6d7",
+            "on-primary-fixed-variant": "#003ea8",
+            "secondary-fixed-dim": "#c7c5d0",
+            "primary": "#004ac6",
+            "surface": "#fbf8ff",
+            "error-container": "#ffdad6",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed": "#00174b",
+            "on-error-container": "#93000a",
+            "on-secondary": "#ffffff",
+            "on-tertiary-fixed-variant": "#004b73",
+            "inverse-on-surface": "#f1effa",
+            "on-tertiary-container": "#e7f2ff",
+            "on-secondary-fixed": "#1a1b23"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "margin": "1.5rem",
+            "space-xl": "2rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "card-title": ["Inter", "PingFang SC", "sans-serif"],
+            "body": ["Inter", "PingFang SC", "sans-serif"],
+            "emphasis": ["Inter", "PingFang SC", "sans-serif"],
+            "page-title": ["Inter", "PingFang SC", "sans-serif"],
+            "label": ["Inter", "PingFang SC", "sans-serif"],
+            "caption": ["Inter", "PingFang SC", "sans-serif"],
+            "mono": ["JetBrains Mono", "monospace"]
+          },
+          "fontSize": {
+            "card-title": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "emphasis": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "page-title": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "label": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "caption": ["11px", { "lineHeight": "16px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      user-select: none;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #c3c6d7;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #737686;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-high min-h-screen flex items-center justify-center p-4 font-body text-body text-on-surface antialiased">
+<!-- Desktop App Window: 1200x760 -->
+<div class="w-[1200px] h-[760px] bg-surface-container-lowest rounded-xl border border-outline-variant shadow-lg flex flex-col overflow-hidden select-none">
+<!-- TopNavBar (28px) -->
+<header class="bg-surface-container-low dark:bg-inverse-surface border-b border-outline-variant dark:border-outline flex items-center justify-center relative w-full h-7 px-3 shrink-0">
+<div class="absolute left-3 flex items-center gap-2">
+<span class="w-3 h-3 rounded-full inline-block" style="background-color: #FF5F56;"></span>
+<span class="w-3 h-3 rounded-full inline-block" style="background-color: #FFBD2E;"></span>
+<span class="w-3 h-3 rounded-full inline-block" style="background-color: #27C93F;"></span>
+</div>
+<span class="text-label font-label font-semibold text-on-surface dark:text-inverse-on-surface">Git 离线同步</span>
+</header>
+<!-- Middle Workspace (Sidebar + Main Content) -->
+<div class="flex flex-1 min-h-0">
+<!-- SideNavBar (220px) -->
+<aside class="bg-surface-container-low dark:bg-inverse-surface border-r border-outline-variant dark:border-outline flex flex-col justify-between w-[220px] shrink-0 p-3">
+<div class="flex flex-col gap-4">
+<!-- Project Switcher Card -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-2.5 flex items-center justify-between cursor-pointer hover:bg-surface-container transition-colors">
+<div class="min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="text-emphasis font-emphasis text-on-surface dark:text-inverse-on-surface truncate">平台核心</span>
+<span class="px-1.5 py-0.5 rounded text-caption font-caption bg-primary-fixed text-on-primary-fixed-variant shrink-0">内网</span>
+</div>
+<div class="font-mono text-caption text-on-surface-variant truncate mt-0.5">platform-core</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0">unfold_more</span>
+</div>
+<!-- Nav Items -->
+<nav class="flex flex-col gap-1">
+<a class="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-150" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px]">dashboard</span>
+<span class="text-label font-label">概览</span>
+</div>
+</a>
+<a class="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-150" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px]">sync</span>
+<span class="text-label font-label">回传</span>
+</div>
+</a>
+<a class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-primary-fixed/50 text-primary dark:text-inverse-primary font-emphasis transition-all duration-150" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] icon-filled">history</span>
+<span class="text-label font-label font-semibold">活动</span>
+</div>
+<span class="px-1.5 py-0.5 rounded-full text-caption font-caption bg-error text-on-error leading-none">1</span>
+</a>
+<a class="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-150" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+<span class="text-label font-label">设置</span>
+</div>
+</a>
+</nav>
+</div>
+<!-- Subtle bottom space -->
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 bg-surface flex flex-col min-w-0 p-5 gap-4">
+<!-- Page Header -->
+<div class="flex items-center justify-between shrink-0">
+<div>
+<h1 class="font-page-title text-page-title text-on-surface">活动</h1>
+<p class="font-body text-body text-on-surface-variant mt-0.5">本项目的修改操作记录，保留最近 500 条</p>
+</div>
+<!-- Segmented Control -->
+<div class="inline-flex bg-surface-container p-0.5 rounded-lg border border-outline-variant" id="filter-segmented">
+<button class="px-3 py-1 rounded text-label font-label bg-surface-container-lowest text-on-surface shadow-sm transition-all" data-filter="all" type="button">全部</button>
+<button class="px-3 py-1 rounded text-label font-label text-on-surface-variant hover:text-on-surface transition-all" data-filter="failed" type="button">失败</button>
+</div>
+</div>
+<!-- Two-pane Layout -->
+<div class="flex gap-4 flex-1 min-h-0">
+<!-- LEFT PANE (320px) -->
+<section class="shrink-0 bg-surface-container-lowest border border-outline-variant rounded-lg overflow-y-auto flex flex-col w-[460px]">
+<!-- Group: 今天 -->
+<div class="px-3 py-2 text-caption font-caption text-on-surface-variant bg-surface-container-low/60 border-b border-outline-variant/60">今天</div>
+<!-- Row 1: SELECTED -->
+<div class="activity-row cursor-pointer px-3 py-2.5 border-b border-outline-variant/50 bg-primary-fixed/30 border-l-[3px] border-l-primary-container" data-status="failed">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-error text-[16px] icon-filled shrink-0">cancel</span>
+<span class="text-body font-body font-medium text-on-surface truncate">导出更新包</span>
+</div>
+<span class="font-mono text-caption text-on-surface-variant shrink-0">2.1s</span>
+</div>
+<div class="flex items-center justify-between gap-2 mt-1 pl-6">
+<span class="font-mono text-caption text-on-surface-variant truncate">失败 · git bundle create 退出码 128</span>
+<span class="font-mono text-caption text-on-surface-variant shrink-0">14:20:30</span>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="activity-row cursor-pointer px-3 py-2.5 border-b border-outline-variant/50 hover:bg-surface-container/50 transition-colors" data-status="warning">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-[16px] icon-filled shrink-0" style="color: #D97706;">warning</span>
+<span class="text-body font-body font-medium text-on-surface truncate">推送到 GitLab</span>
+</div>
+<span class="font-mono text-caption text-on-surface-variant shrink-0">3.8s</span>
+</div>
+<div class="flex items-center justify-between gap-2 mt-1 pl-6">
+<span class="font-mono text-caption text-on-surface-variant truncate">推送未确认 · main a1b2c3d → c3d4e5f</span>
+<span class="font-mono text-caption text-on-surface-variant shrink-0">13:02:11</span>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="activity-row cursor-pointer px-3 py-2.5 border-b border-outline-variant/50 hover:bg-surface-container/50 transition-colors" data-status="cancelled">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-on-surface-variant text-[16px] shrink-0">do_not_disturb_on</span>
+<span class="text-body font-body font-medium text-on-surface truncate">从 GitLab 拉取</span>
+</div>
+<span class="font-mono text-caption text-on-surface-variant shrink-0">12.0s</span>
+</div>
+<div class="flex items-center justify-between gap-2 mt-1 pl-6">
+<span class="font-mono text-caption text-on-surface-variant truncate">已取消</span>
+<span class="font-mono text-caption text-on-surface-variant shrink-0">11:47:05</span>
+</div>
+</div>
+<!-- Row 4 -->
+<div class="activity-row cursor-pointer px-3 py-2.5 border-b border-outline-variant/50 hover:bg-surface-container/50 transition-colors" data-status="success">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-[16px] icon-filled shrink-0" style="color: #16A34A;">check_circle</span>
+<span class="text-body font-body font-medium text-on-surface truncate">接收回传</span>
+</div>
+<span class="font-mono text-caption text-on-surface-variant shrink-0">0.9s</span>
+</div>
+<div class="flex items-center justify-between gap-2 mt-1 pl-6">
+<span class="font-mono text-caption text-on-surface-variant truncate">回传 #3 · 2 分支 · 7 提交</span>
+<span class="font-mono text-caption text-on-surface-variant shrink-0">10:15:42</span>
+</div>
+</div>
+<!-- Group: 昨天 -->
+<div class="px-3 py-2 text-caption font-caption text-on-surface-variant bg-surface-container-low/60 border-b border-outline-variant/60">昨天</div>
+<!-- Row 5 -->
+<div class="activity-row cursor-pointer px-3 py-2.5 border-b border-outline-variant/50 hover:bg-surface-container/50 transition-colors" data-status="success">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-[16px] icon-filled shrink-0" style="color: #16A34A;">check_circle</span>
+<span class="text-body font-body font-medium text-on-surface truncate">推送到 GitLab</span>
+</div>
+<span class="font-mono text-caption text-on-surface-variant shrink-0">1.2s</span>
+</div>
+<div class="flex items-center justify-between gap-2 mt-1 pl-6">
+<span class="font-mono text-caption text-on-surface-variant truncate">main 7f8a9e2 → a1b2c3d · 4 提交</span>
+<span class="font-mono text-caption text-on-surface-variant shrink-0">17:30:08</span>
+</div>
+</div>
+<!-- Row 6 -->
+<div class="activity-row cursor-pointer px-3 py-2.5 border-b border-outline-variant/50 hover:bg-surface-container/50 transition-colors" data-status="success">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-[16px] icon-filled shrink-0" style="color: #16A34A;">check_circle</span>
+<span class="text-body font-body font-medium text-on-surface truncate">导出更新包</span>
+</div>
+<span class="font-mono text-caption text-on-surface-variant shrink-0">3.4s</span>
+</div>
+<div class="flex items-center justify-between gap-2 mt-1 pl-6">
+<span class="font-mono text-caption text-on-surface-variant truncate">#13 · 增量 · 3 分支 2 标签 · 3.1 MB</span>
+<span class="font-mono text-caption text-on-surface-variant shrink-0">16:02:55</span>
+</div>
+</div>
+<!-- Row 7 -->
+<div class="activity-row cursor-pointer px-3 py-2.5 hover:bg-surface-container/50 transition-colors" data-status="success">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-[16px] icon-filled shrink-0" style="color: #16A34A;">check_circle</span>
+<span class="text-body font-body font-medium text-on-surface truncate">导出更新包</span>
+</div>
+<span class="font-mono text-caption text-on-surface-variant shrink-0">0.4s</span>
+</div>
+<div class="flex items-center justify-between gap-2 mt-1 pl-6">
+<span class="font-mono text-caption text-on-surface-variant truncate">无需同步</span>
+<span class="font-mono text-caption text-on-surface-variant shrink-0">09:12:30</span>
+</div>
+</div>
+</section>
+<!-- RIGHT PANE (flex-1) -->
+<section class="flex-1 bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col gap-3.5 overflow-y-auto">
+<!-- Detail Header -->
+<div class="flex items-start justify-between gap-4 pb-3 border-b border-outline-variant/60">
+<div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-error text-[20px] icon-filled">cancel</span>
+<h2 class="font-card-title text-card-title text-on-surface">导出更新包</h2>
+<span class="px-2 py-0.5 rounded text-caption font-caption bg-error-container text-on-error-container">失败</span>
+</div>
+<div class="font-body text-label text-on-surface-variant mt-1">今天 14:20:30 · 耗时 2.1s · 3 条命令</div>
+</div>
+<button class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container text-label font-label text-on-surface transition-colors shrink-0" id="copy-log-btn" type="button">
+<span class="material-symbols-outlined text-[15px] text-on-surface-variant">content_copy</span>
+<span>复制日志</span>
+</button>
+</div>
+<!-- Error Notice Box -->
+<div class="bg-error-container/40 border border-error/20 text-error rounded-lg px-3 py-2.5 flex items-center gap-2 text-body font-body font-medium">
+<span class="material-symbols-outlined text-[18px] shrink-0">error</span>
+<span>导出失败：git bundle create 退出码 128</span>
+</div>
+<!-- Steps List -->
+<div class="flex flex-col border border-outline-variant rounded-lg divide-y divide-outline-variant/60">
+<!-- Step 1: Collapsed -->
+<div class="step-item">
+<button class="step-toggle w-full px-3 py-2.5 flex items-center justify-between gap-3 hover:bg-surface-container/40 transition-colors text-left" type="button">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0">chevron_right</span>
+<span class="material-symbols-outlined text-[16px] icon-filled shrink-0" style="color: #16A34A;">check_circle</span>
+<code class="font-mono text-label text-on-surface truncate">$ git fetch --prune origin</code>
+</div>
+<div class="flex items-center gap-2.5 shrink-0 font-mono text-caption">
+<span class="text-on-surface-variant">12 行输出</span>
+<span class="text-on-surface-variant">exit 0 · 0.8s</span>
+</div>
+</button>
+</div>
+<!-- Step 2: Collapsed -->
+<div class="step-item">
+<button class="step-toggle w-full px-3 py-2.5 flex items-center justify-between gap-3 hover:bg-surface-container/40 transition-colors text-left" type="button">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0">chevron_right</span>
+<span class="material-symbols-outlined text-[16px] icon-filled shrink-0" style="color: #16A34A;">check_circle</span>
+<code class="font-mono text-label text-on-surface truncate">$ git for-each-ref refs/heads refs/tags</code>
+</div>
+<div class="flex items-center gap-2.5 shrink-0 font-mono text-caption">
+<span class="text-on-surface-variant">exit 0 · 0.1s</span>
+</div>
+</button>
+</div>
+<!-- Step 3: EXPANDED -->
+<div class="step-item">
+<button class="step-toggle w-full px-3 py-2.5 flex items-center justify-between gap-3 bg-surface-container-low/50 hover:bg-surface-container/60 transition-colors text-left" type="button">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0">keyboard_arrow_down</span>
+<span class="material-symbols-outlined text-error text-[16px] icon-filled shrink-0">cancel</span>
+<code class="font-mono text-label text-on-surface truncate">$ git bundle create /Volumes/USB/传输/proj-incr-0014-1a2b3c4d.bundle --branches --tags</code>
+</div>
+<div class="flex items-center gap-2.5 shrink-0 font-mono text-caption">
+<span class="text-error font-medium">exit 128 · 1.2s</span>
+</div>
+</button>
+<!-- Output Block -->
+<div class="px-3 pb-3 pt-1 bg-surface-container-low/50">
+<div class="bg-surface-container rounded-lg px-3 py-2.5 font-mono text-label leading-relaxed space-y-1 select-text">
+<div><span class="text-on-surface-variant mr-2">14:20:31</span><span class="text-on-surface">Enumerating objects: 42, done.</span></div>
+<div><span class="text-on-surface-variant mr-2">14:20:32</span><span style="color: #B45309;">warning: ref 'refs/heads/tmp' is ambiguous</span></div>
+<div><span class="text-on-surface-variant mr-2">14:20:32</span><span class="text-error font-medium">fatal: Refusing to create empty bundle.</span></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+</main>
+</div>
+<!-- Bottom Status Bar (28px) -->
+<footer class="bg-surface-container-lowest dark:bg-inverse-surface border-t border-outline-variant dark:border-outline flex items-center justify-between w-full h-7 px-3 shrink-0">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full inline-block" style="background-color: #16A34A;"></span>
+<span class="text-caption font-caption text-on-surface-variant dark:text-surface-variant">空闲</span>
+</div>
+<div class="font-mono text-caption text-on-surface-variant dark:text-surface-variant">Git 2.54.0   v3.0.0</div>
+</footer>
+</div>
+<script>
+    // Segmented control filter
+    const filterButtons = document.querySelectorAll('#filter-segmented button');
+    const activityRows = document.querySelectorAll('.activity-row');
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterButtons.forEach(b => {
+          b.classList.remove('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm');
+          b.classList.add('text-on-surface-variant');
+        });
+        btn.classList.add('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm');
+        btn.classList.remove('text-on-surface-variant');
+
+        const filter = btn.dataset.filter;
+        activityRows.forEach(row => {
+          if (filter === 'all' || row.dataset.status === 'failed') {
+            row.classList.remove('hidden');
+          } else {
+            row.classList.add('hidden');
+          }
+        });
+      });
+    });
+
+    // Copy log feedback
+    const copyBtn = document.getElementById('copy-log-btn');
+    copyBtn.addEventListener('click', () => {
+      const span = copyBtn.querySelector('span:last-child');
+      const original = span.textContent;
+      span.textContent = '已复制';
+      setTimeout(() => { span.textContent = original; }, 1500);
+    });
+  </script>
+</body></html>
