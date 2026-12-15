@@ -418,7 +418,7 @@ mod tests {
     #[test]
     fn corrupt_file_is_reported_on_read_and_set_aside_on_write() {
         let dir = tempfile::tempdir().unwrap();
-        let file = dir.path().join("activity/p1.json");
+        let file = dir.path().join("activity").join("p1.json");
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(&file, "{not json").unwrap();
         let err = list(dir.path(), "p1").unwrap_err().to_string();
