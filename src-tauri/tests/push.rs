@@ -105,10 +105,22 @@ fn push_to_new_branch_is_verified_without_tags_and_plan_is_one_shot() {
     );
 
     let outcome = execute(&lab, &plan, false).unwrap();
-    assert!(
-        matches!(&outcome, PushOutcome::Pushed { target } if target == "refs/heads/feature/a"),
-        "{outcome:?}"
-    );
+    match &outcome {
+        PushOutcome::Pushed {
+            target,
+            branch,
+            from,
+            to,
+            commits,
+        } => {
+            assert_eq!(target, "refs/heads/feature/a");
+            assert_eq!(branch, A);
+            assert_eq!(*from, None, "new remote branch has no previous value");
+            assert_eq!(*to, source);
+            assert_eq!(*commits, 2);
+        }
+        other => panic!("expected pushed, got {other:?}"),
+    }
     assert_eq!(
         remote_oid(&lab.remote.bare, A).as_deref(),
         Some(source.as_str())
@@ -152,7 +164,7 @@ fn push_to_existing_branch_lists_only_new_commits() {
     );
     assert!(matches!(
         execute(&lab, &plan, false).unwrap(),
-        PushOutcome::Pushed { .. }
+        PushOutcome::Pushed { from: Some(f), to, commits: 1, .. } if f == old && to == new
     ));
     assert_eq!(remote_oid(&lab.remote.bare, A), Some(new));
 
@@ -481,9 +493,11 @@ fn unreachable_remote_after_push_is_reported_as_unknown() {
     let outcome = execute(&lab, &plan, false).unwrap();
     match outcome {
         PushOutcome::Unknown {
+            branch,
             remote_oid: r,
             detail,
         } => {
+            assert_eq!(branch, A);
             assert_eq!(r, None);
             assert!(detail.contains("推送可能已经生效"), "{detail}");
         }

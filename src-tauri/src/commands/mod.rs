@@ -6,13 +6,14 @@ pub mod intranet;
 pub mod workspace;
 
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
+use crate::core::activity::{self, Recorder, Summarize};
 use crate::core::config::{
     self, AppConfig, ExtranetSide, IntranetSide, LoadedConfig, Project, Side,
 };
@@ -37,6 +38,16 @@ pub struct GitLog(pub LogEvent);
 pub struct OperationChanged {
     pub id: Option<u32>,
     pub label: Option<String>,
+    /// 操作结束时的活动记录；开始与查询时为空。
+    pub finished: Option<Finished>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Finished {
+    pub project_id: String,
+    pub record_id: String,
+    pub outcome: activity::Outcome,
 }
 
 pub struct AppState {
@@ -118,15 +129,35 @@ pub fn ovnfs(app: &AppHandle, refresh: bool) -> (OvnfsStatus, Option<Ovnfs>) {
     cached.clone().expect("ovnfs detected")
 }
 
-fn emit_operation(app: &AppHandle, id: Option<u64>, label: Option<String>) {
+fn emit_operation(
+    app: &AppHandle,
+    id: Option<u64>,
+    label: Option<String>,
+    finished: Option<Finished>,
+) {
     let _ = OperationChanged {
         id: id.map(|i| i as u32),
         label,
+        finished,
     }
     .emit(app);
 }
 
-async fn execute<T, F>(app: AppHandle, operation: Option<OperationGuard>, f: F) -> CmdResult<T>
+/// 变更操作的活动记录目标：项目、标签与操作序号。
+struct Journal<T> {
+    dir: PathBuf,
+    project_id: String,
+    label: String,
+    recorder: Arc<Recorder>,
+    finish: fn(&Recorder, &str, &Result<T, SyncError>) -> activity::ActivityRecord,
+}
+
+async fn execute<T, F>(
+    app: AppHandle,
+    operation: Option<OperationGuard>,
+    journal: Option<Journal<T>>,
+    f: F,
+) -> (CmdResult<T>, Option<Finished>)
 where
     T: Send + 'static,
     F: FnOnce(&Git) -> Result<T, SyncError> + Send + 'static,
@@ -134,7 +165,11 @@ where
     let bin = git_path(&app);
     let emitter = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
-        let logger = move |e: LogEvent| {
+        let recorder = journal.as_ref().map(|j| j.recorder.clone());
+        let logger = move |mut e: LogEvent| {
+            if let Some(r) = &recorder {
+                r.observe(&mut e);
+            }
             let _ = GitLog(e).emit(&emitter);
         };
         let mut git = Git::new(bin.as_deref(), &logger);
@@ -145,12 +180,27 @@ where
         if let Err(e) = &result {
             git.emit(LogKind::Error, e.to_string());
         }
+        // 记录失败不影响操作结果，只留在日志里。
+        let finished = journal.as_ref().and_then(|j| {
+            let record = (j.finish)(&j.recorder, &j.label, &result);
+            let finished = Finished {
+                project_id: j.project_id.clone(),
+                record_id: record.id.clone(),
+                outcome: record.outcome,
+            };
+            match activity::append(&j.dir, &j.project_id, record) {
+                Ok(()) => Some(finished),
+                Err(e) => {
+                    git.emit(LogKind::Error, format!("写入活动记录失败：{e}"));
+                    None
+                }
+            }
+        });
         drop(operation);
-        result.map_err(AppError::from)
+        (result.map_err(AppError::from), finished)
     })
-    .await
-    .map_err(|e| internal(format!("后台任务失败：{e}")))?;
-    result
+    .await;
+    result.unwrap_or_else(|e| (Err(internal(format!("后台任务失败：{e}"))), None))
 }
 
 /// 只读查询：不占用操作槽。
@@ -159,22 +209,29 @@ where
     T: Send + 'static,
     F: FnOnce(&Git) -> Result<T, SyncError> + Send + 'static,
 {
-    execute(app, None, f).await
+    execute(app, None, None, f).await.0
 }
 
 /// 变更操作：应用内同一时间只允许一个。
-pub async fn mutate<T, F>(app: AppHandle, label: &str, f: F) -> CmdResult<T>
+pub async fn mutate<T, F>(app: AppHandle, project_id: &str, label: &str, f: F) -> CmdResult<T>
 where
-    T: Send + 'static,
+    T: Summarize + Send + 'static,
     F: FnOnce(&Git) -> Result<T, SyncError> + Send + 'static,
 {
     let guard = state(&app).operations.start()?;
     let id = state(&app).operations.active_id();
     *lock(&state(&app).label) = Some(label.to_string());
-    emit_operation(&app, id, Some(label.to_string()));
-    let result = execute(app.clone(), Some(guard), f).await;
+    emit_operation(&app, id, Some(label.to_string()), None);
+    let journal = Journal {
+        dir: state(&app).config_dir.clone(),
+        project_id: project_id.to_string(),
+        label: label.to_string(),
+        recorder: Arc::new(Recorder::new(id.unwrap_or(0) as u32)),
+        finish: Recorder::finish::<T>,
+    };
+    let (result, finished) = execute(app.clone(), Some(guard), Some(journal), f).await;
     *lock(&state(&app).label) = None;
-    emit_operation(&app, None, None);
+    emit_operation(&app, None, None, finished);
     result
 }
 
@@ -194,6 +251,14 @@ pub fn load_config(app: AppHandle) -> CmdResult<LoadedConfig> {
 pub fn save_config(app: AppHandle, config: AppConfig) -> CmdResult<()> {
     let st = state(&app);
     config::save(&st.config_dir, &config)?;
+    // 已删除项目的活动记录随项目一起清理。
+    for gone in lock(&st.config)
+        .projects
+        .iter()
+        .filter(|old| !config.projects.iter().any(|p| p.id == old.id))
+    {
+        activity::remove(&st.config_dir, &gone.id)?;
+    }
     let ovnfs_changed = lock(&st.config).ovnfs_path != config.ovnfs_path;
     *lock(&st.config) = config;
     if ovnfs_changed {
@@ -271,7 +336,19 @@ pub fn active_operation(app: AppHandle) -> OperationChanged {
     OperationChanged {
         id: st.operations.active_id().map(|i| i as u32),
         label,
+        finished: None,
     }
+}
+
+/// 项目的活动记录，最新的在前。
+#[tauri::command]
+#[specta::specta]
+pub fn list_activity(
+    app: AppHandle,
+    project_id: String,
+) -> CmdResult<Vec<activity::ActivityRecord>> {
+    let p = project(&app, &project_id)?;
+    Ok(activity::list(&state(&app).config_dir, &p.id)?)
 }
 
 /// 取消当前变更操作；原操作完成前仍占用执行槽。
@@ -346,6 +423,7 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
             environment,
             active_operation,
             cancel_operation,
+            list_activity,
             open_path,
             open_terminal,
             terminal_options,

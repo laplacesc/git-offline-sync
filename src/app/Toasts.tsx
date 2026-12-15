@@ -1,5 +1,6 @@
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { page } from "./nav";
 import { dismissToast, toasts } from "./runtime";
 
 const icons = { success: CircleCheck, error: CircleAlert, warning: TriangleAlert, info: Info };
@@ -21,6 +22,18 @@ export function Toasts() {
             <div className="selectable min-w-0 flex-1">
               <p className="text-body font-medium break-words">{t.title}</p>
               {t.detail ? <pre className="mt-1 max-h-32 overflow-auto font-mono text-caption whitespace-pre-wrap text-fg-secondary">{t.detail}</pre> : null}
+              {t.logs ? (
+                <button
+                  type="button"
+                  className="mt-1 text-caption text-accent hover:underline"
+                  onClick={() => {
+                    page.set("activity");
+                    dismissToast(t.id);
+                  }}
+                >
+                  查看日志
+                </button>
+              ) : null}
             </div>
             <button type="button" aria-label="关闭通知" className="self-start rounded p-0.5 text-fg-muted hover:text-fg" onClick={() => dismissToast(t.id)}>
               <X className="size-3.5" />

@@ -10,7 +10,8 @@ import { ReturnExport } from "@/features/returns/ReturnExport";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { Workspaces } from "@/features/workspaces/Workspaces";
 import { activeProject, applyTheme, useEnvironment, useLoadedConfig } from "./config";
-import { LogPanel, StatusBar } from "./LogPanel";
+import { ActivityPage } from "@/features/activity/ActivityPage";
+import { StatusBar } from "./StatusBar";
 import { creatingProject, page, type Page } from "./nav";
 import { Sidebar } from "./Sidebar";
 import { Toasts } from "./Toasts";
@@ -26,7 +27,7 @@ const isExtranet = (p: Project): p is Extranet => p.side.role === "extranet";
 /** 当前角色可用的页面；切换角色后不可用的页面回到概览。 */
 function resolvePage(p: Project | undefined, current: Page): Page {
   if (!p) return current === "settings" ? "settings" : "overview";
-  const allowed: Page[] = isIntranet(p) ? ["overview", "returns", "settings"] : ["overview", "workspaces", "returnExport", "settings"];
+  const allowed: Page[] = isIntranet(p) ? ["overview", "returns", "activity", "settings"] : ["overview", "workspaces", "returnExport", "activity", "settings"];
   return allowed.includes(current) ? current : "overview";
 }
 
@@ -68,6 +69,7 @@ function Content({ loaded }: { loaded: LoadedConfig }) {
   const current = resolvePage(project, page.use());
   if (current === "settings") return <SettingsPage config={loaded.config} />;
   if (!project) return <Welcome legacyDetected={loaded.legacyDetected} />;
+  if (current === "activity") return <ActivityPage key={project.id} projectId={project.id} />;
   if (isIntranet(project)) {
     return current === "returns" ? <IntranetReturns projectId={project.id} workDir={project.side.workDir} /> : <IntranetOverview project={project} />;
   }
@@ -141,7 +143,6 @@ export function App() {
           </div>
         </main>
       </div>
-      <LogPanel />
       <StatusBar />
       <Toasts />
     </div>

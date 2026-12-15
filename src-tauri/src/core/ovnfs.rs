@@ -151,11 +151,27 @@ impl Ovnfs {
     fn call(&self, g: Option<&Git>, args: Vec<OsString>) -> Result<String> {
         let mut full = args;
         full.push("--json".into());
+        let started = std::time::Instant::now();
         if let Some(g) = g {
             let shown: Vec<_> = full.iter().map(|a| a.to_string_lossy()).collect();
             g.emit(LogKind::Cmd, format!("ovnfs {}", shown.join(" ")));
         }
-        let out = output(&self.bin, &full)?;
+        let out = output(&self.bin, &full);
+        if let Some(g) = g {
+            // 输出行须在退出事件之前，才会归入这条命令。
+            if let Ok(o) = &out {
+                for (kind, bytes) in [(LogKind::Stdout, &o.stdout), (LogKind::Stderr, &o.stderr)] {
+                    for line in String::from_utf8_lossy(bytes)
+                        .lines()
+                        .filter(|l| !l.trim().is_empty())
+                    {
+                        g.emit(kind, line.to_string());
+                    }
+                }
+            }
+            g.emit_exit(out.as_ref().ok().and_then(|o| o.status.code()), started);
+        }
+        let out = out?;
         let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
         if !out.status.success() {
             let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();

@@ -13,6 +13,8 @@ export const commands = {
 	activeOperation: (options?: InvokeOptions) => __TAURI_INVOKE<OperationChanged_Serialize>("active_operation", undefined, options),
 	/**  取消当前变更操作；原操作完成前仍占用执行槽。 */
 	cancelOperation: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("cancel_operation", { id }, options),
+	/**  项目的活动记录，最新的在前。 */
+	listActivity: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<ActivityRecord_Serialize[]>("list_activity", { projectId }, options),
 	/**  在文件管理器中打开目录，或定位文件（`reveal`）。 */
 	openPath: (projectId: string, path: string, reveal: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_path", { projectId, path, reveal }, options),
 	/**  在所选终端中打开目录。 */
@@ -46,11 +48,43 @@ export const commands = {
 
 /** Events */
 export const events = {
-	gitLog: makeEvent<GitLog, GitLog>("git-log"),
+	gitLog: makeEvent<GitLog_Serialize, GitLog_Deserialize>("git-log"),
 	operationChanged: makeEvent<OperationChanged_Serialize, OperationChanged_Deserialize>("operation-changed"),
 };
 
 /* Types */
+/**  业务结果：列表中显示 `summary`，详情中显示 `facts`。 */
+export type ActivityDetail = {
+	summary: string,
+	facts: Fact[],
+};
+
+export type ActivityRecord = ActivityRecord_Serialize | ActivityRecord_Deserialize;
+
+export type ActivityRecord_Deserialize = {
+	id: string,
+	label: string,
+	/**  开始时间（毫秒时间戳）。 */
+	startedAt: number,
+	durationMs: number,
+	outcome: Outcome,
+	error?: string | null,
+	commands: CommandRecord_Deserialize[],
+	detail?: ActivityDetail | null,
+};
+
+export type ActivityRecord_Serialize = {
+	id: string,
+	label: string,
+	/**  开始时间（毫秒时间戳）。 */
+	startedAt: number,
+	durationMs: number,
+	outcome: Outcome,
+	error: string | null,
+	commands: CommandRecord_Serialize[],
+	detail: ActivityDetail | null,
+};
+
 export type AppConfig = AppConfig_Serialize | AppConfig_Deserialize;
 
 export type AppConfig_Deserialize = {
@@ -113,6 +147,26 @@ export type BranchChoice =
 export type BranchOptions = {
 	remote: string[],
 	local: string[],
+};
+
+export type CommandRecord = CommandRecord_Serialize | CommandRecord_Deserialize;
+
+export type CommandRecord_Deserialize = {
+	/**  已脱敏的命令行。 */
+	text: string,
+	/**  超时、取消或无法启动时为空。 */
+	code?: number | null,
+	/**  命令未结束时为空。 */
+	durationMs?: number | null,
+};
+
+export type CommandRecord_Serialize = {
+	/**  已脱敏的命令行。 */
+	text: string,
+	/**  超时、取消或无法启动时为空。 */
+	code: number | null,
+	/**  命令未结束时为空。 */
+	durationMs: number | null,
 };
 
 export type CommitInfo = {
@@ -216,8 +270,25 @@ export type ExtranetSide = {
 	workspaceRoot: string,
 };
 
+export type Fact = {
+	label: string,
+	value: string,
+};
+
+export type Finished = {
+	projectId: string,
+	recordId: string,
+	outcome: Outcome,
+};
+
 /**  Git 命令与输出日志。 */
-export type GitLog = LogEvent;
+export type GitLog = GitLog_Serialize | GitLog_Deserialize;
+
+/**  Git 命令与输出日志。 */
+export type GitLog_Deserialize = LogEvent_Deserialize;
+
+/**  Git 命令与输出日志。 */
+export type GitLog_Serialize = LogEvent_Serialize;
 
 export type GitStatus = GitStatus_Serialize | GitStatus_Deserialize;
 
@@ -417,13 +488,35 @@ export type LoadedConfig_Serialize = {
 	legacyDetected: boolean,
 };
 
-export type LogEvent = {
+export type LogEvent = LogEvent_Serialize | LogEvent_Deserialize;
+
+export type LogEvent_Deserialize = {
 	kind: LogKind,
 	text: string,
 	ts: number,
+	/**  所属修改操作；由命令层记录器填写。 */
+	op?: number | null,
+	/**  操作内的命令序号（从 0 开始）；不属于某条命令的信息为空。 */
+	cmd?: number | null,
+	code?: number | null,
+	durationMs?: number | null,
 };
 
-export type LogKind = "cmd" | "stdout" | "stderr" | "info" | "error";
+export type LogEvent_Serialize = {
+	kind: LogKind,
+	text: string,
+	ts: number,
+	/**  所属修改操作；由命令层记录器填写。 */
+	op: number | null,
+	/**  操作内的命令序号（从 0 开始）；不属于某条命令的信息为空。 */
+	cmd: number | null,
+	code: number | null,
+	durationMs: number | null,
+};
+
+export type LogKind = "cmd" | "stdout" | "stderr" | "info" | "error" | 
+/**  命令结束：`code` 为退出码（超时、取消或无法启动时为空），`duration_ms` 为耗时。 */
+"exit";
 
 export type Manifest = Manifest_Serialize | Manifest_Deserialize;
 
@@ -524,13 +617,21 @@ export type OperationChanged = OperationChanged_Serialize | OperationChanged_Des
 export type OperationChanged_Deserialize = {
 	id?: number | null,
 	label?: string | null,
+	/**  操作结束时的活动记录；开始与查询时为空。 */
+	finished?: Finished | null,
 };
 
 /**  应用内正在进行的变更操作；`None` 表示空闲。 */
 export type OperationChanged_Serialize = {
 	id: number | null,
 	label: string | null,
+	/**  操作结束时的活动记录；开始与查询时为空。 */
+	finished: Finished | null,
 };
+
+export type Outcome = "ok" | "failed" | "cancelled" | 
+/**  推送后无法确认远程值等于源提交。 */
+"unconfirmed";
 
 export type OvnfsStatus = OvnfsStatus_Serialize | OvnfsStatus_Deserialize;
 
@@ -593,16 +694,16 @@ export type Project = {
 export type PushOutcome = PushOutcome_Serialize | PushOutcome_Deserialize;
 
 export type PushOutcome_Deserialize = 
-/**  远程目标已核实等于源提交。 */
-{ result: "pushed"; target: string } | 
+/**  远程目标已核实等于源提交。`from` 为推送前的远程值（新建分支时为空）。 */
+{ result: "pushed"; target: string; branch: string; from?: string | null; to: string; commits: number } | 
 /**  无法确认：远程当前值与 Git 输出。 */
-{ result: "unknown"; remoteOid?: string | null; detail: string };
+{ result: "unknown"; branch: string; remoteOid?: string | null; detail: string };
 
 export type PushOutcome_Serialize = 
-/**  远程目标已核实等于源提交。 */
-{ result: "pushed"; target: string } | 
+/**  远程目标已核实等于源提交。`from` 为推送前的远程值（新建分支时为空）。 */
+{ result: "pushed"; target: string; branch: string; from: string | null; to: string; commits: number } | 
 /**  无法确认：远程当前值与 Git 输出。 */
-{ result: "unknown"; remoteOid: string | null; detail: string };
+{ result: "unknown"; branch: string; remoteOid: string | null; detail: string };
 
 export type PushPlan = PushPlan_Serialize | PushPlan_Deserialize;
 
