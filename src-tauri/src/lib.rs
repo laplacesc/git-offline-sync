@@ -4,6 +4,7 @@
 pub mod commands;
 pub mod core;
 
+use std::path::Path;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
@@ -43,6 +44,33 @@ fn fitted_inner_size(
     (fitted.width > 0 && fitted.height > 0 && fitted != inner).then_some(fitted)
 }
 
+/// 应用标识改为 com.laplacesc.gitofflinesync 后，把旧标识的配置目录整体改名到新位置。
+/// 按 `com.<发布者>.gitofflinesync` 匹配而不写死旧标识；新目录已存在或候选不唯一时不动。
+fn migrate_legacy_config_dir(config_dir: &Path) -> std::io::Result<()> {
+    let Some(parent) = config_dir.parent() else {
+        return Ok(());
+    };
+    if config_dir.exists() || !parent.is_dir() {
+        return Ok(());
+    }
+    let mut legacy = Vec::new();
+    for entry in std::fs::read_dir(parent)? {
+        let entry = entry?;
+        let is_app_dir = entry.file_name().to_str().is_some_and(|name| {
+            name.strip_prefix("com.")
+                .and_then(|n| n.strip_suffix(".gitofflinesync"))
+                .is_some_and(|publisher| !publisher.is_empty() && !publisher.contains('.'))
+        });
+        if is_app_dir && entry.path().is_dir() {
+            legacy.push(entry.path());
+        }
+    }
+    if let [only] = legacy.as_slice() {
+        std::fs::rename(only, config_dir)?;
+    }
+    Ok(())
+}
+
 /// 默认尺寸或恢复的尺寸放不进当前显示器时缩小并居中。
 /// 例如 1920×1080 + 150% 缩放的 Windows 笔记本，可用区域只有约 1280×690；
 /// 或者上次在大显示器上关闭、这次在小显示器上打开。
@@ -70,6 +98,17 @@ pub fn run() {
     let bindings = commands::builder();
     let handler = bindings.invoke_handler();
     tauri::Builder::default()
+        // 必须先于窗口状态插件注册：插件按注册顺序初始化，且都早于 setup。
+        .plugin(
+            tauri::plugin::Builder::<_, ()>::new("legacy-config")
+                .setup(|app, _api| {
+                    if let Err(error) = migrate_legacy_config_dir(&app.path().app_config_dir()?) {
+                        eprintln!("迁移旧配置目录失败: {error}");
+                    }
+                    Ok(())
+                })
+                .build(),
+        )
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         // 保存和恢复尺寸、位置、最大化及全屏状态；插件仍在正常退出时保存。
@@ -127,6 +166,50 @@ fn export_bindings() {
     commands::builder()
         .export(specta_typescript::Typescript::default(), path)
         .expect("export TypeScript bindings");
+}
+
+#[cfg(test)]
+mod legacy_config_tests {
+    use super::migrate_legacy_config_dir;
+    use std::fs;
+
+    #[test]
+    fn moves_single_legacy_dir_into_new_location() {
+        let root = tempfile::tempdir().unwrap();
+        let old = root.path().join("com.someone.gitofflinesync");
+        fs::create_dir_all(old.join("activity")).unwrap();
+        fs::write(old.join("config.v3.json"), "{}").unwrap();
+        // 验证用的带后缀标识不是旧版正式数据
+        fs::create_dir(root.path().join("com.someone.gitofflinesync.validation")).unwrap();
+        let new = root.path().join("com.laplacesc.gitofflinesync");
+
+        migrate_legacy_config_dir(&new).unwrap();
+
+        assert!(!old.exists());
+        assert_eq!(
+            fs::read_to_string(new.join("config.v3.json")).unwrap(),
+            "{}"
+        );
+        assert!(new.join("activity").is_dir());
+    }
+
+    #[test]
+    fn keeps_existing_new_dir_and_ambiguous_candidates() {
+        let root = tempfile::tempdir().unwrap();
+        let new = root.path().join("com.laplacesc.gitofflinesync");
+        let a = root.path().join("com.a.gitofflinesync");
+        let b = root.path().join("com.b.gitofflinesync");
+        fs::create_dir(&a).unwrap();
+        fs::create_dir(&b).unwrap();
+
+        migrate_legacy_config_dir(&new).unwrap();
+        assert!(!new.exists() && a.exists() && b.exists());
+
+        fs::remove_dir(&b).unwrap();
+        fs::create_dir(&new).unwrap();
+        migrate_legacy_config_dir(&new).unwrap();
+        assert!(a.exists());
+    }
 }
 
 #[cfg(test)]
