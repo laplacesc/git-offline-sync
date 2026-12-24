@@ -6,13 +6,11 @@
 
 通过 U 盘等移动介质，在内网 GitLab 与外网开发机之间传递代码。内网把 GitLab 的分支和标签打成 Git Bundle 更新包；外网导入后在工作区里开发，再把新提交打成回传包带回内网，确认后推送到 GitLab。两端无需直接联网。
 
-支持 Windows 和 macOS。当前版本：**3.5.0**。
-
-[下载安装包](https://github.com/laplacesc/git-offline-sync/releases/latest) · [本次更新](docs/releases/v3.5.0.md) · [历史版本](https://github.com/laplacesc/git-offline-sync/releases)
+支持 Windows 和 macOS。
 
 ## 安装
 
-两端都需要 **Git ≥ 2.36**。外网如需 ovnfs 工作区，另需安装 **ovnfs ≥ 0.12**（未安装时只能使用 git worktree 工作区）。安装包从 [GitHub Releases](https://github.com/laplacesc/git-offline-sync/releases/latest) 下载后，可复制到离线机器安装。
+两端都需要 **Git ≥ 2.36**。外网如需 ovnfs 工作区，另需安装 **ovnfs ≥ 0.12**（未安装时只能使用 git worktree 工作区）。安装包可复制到离线机器安装。
 
 | 使用环境 | 安装包 | 说明 |
 | --- | --- | --- |
