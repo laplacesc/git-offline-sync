@@ -165,7 +165,7 @@ cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
 cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
 ```
 
-修改 Rust commands 或其类型后，`cargo test --lib export_bindings` 会重新生成 `src/bindings.ts`；CI 检查生成结果与提交一致。ovnfs 相关测试在未安装 ovnfs 时跳过。模拟 IPC 的浏览器测试不能替代 Windows/macOS 原生应用验收。需求与已归档的变更记录在 `openspec/`：`openspec/specs/` 是当前各能力的规范，行为变更先在 `openspec/changes/` 中提出。
+修改 Rust commands 或其类型后，`cargo test --manifest-path src-tauri/Cargo.toml --lib export_bindings` 会重新生成 `src/bindings.ts`；CI 检查生成结果与提交一致。ovnfs 相关测试在未安装 ovnfs 时跳过。模拟 IPC 的浏览器测试不能替代 Windows/macOS 原生应用验收。需求与已归档的变更记录在 `openspec/`：`openspec/specs/` 是当前各能力的规范，行为变更先在 `openspec/changes/` 中提出。
 
 ## 打包与发布
 

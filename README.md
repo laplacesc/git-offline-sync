@@ -165,7 +165,7 @@ cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
 cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
 ```
 
-After changing Rust commands or their types, `cargo test --lib export_bindings` regenerates `src/bindings.ts`; CI checks that the generated output matches what is committed. ovnfs-related tests are skipped when ovnfs is not installed. Browser tests with mocked IPC are not a substitute for acceptance testing of the native Windows/macOS app. Requirements and archived change records are in `openspec/`: `openspec/specs/` holds the current spec for each capability, and behavior changes are proposed in `openspec/changes/` first.
+After changing Rust commands or their types, `cargo test --manifest-path src-tauri/Cargo.toml --lib export_bindings` regenerates `src/bindings.ts`; CI checks that the generated output matches what is committed. ovnfs-related tests are skipped when ovnfs is not installed. Browser tests with mocked IPC are not a substitute for acceptance testing of the native Windows/macOS app. Requirements and archived change records are in `openspec/`: `openspec/specs/` holds the current spec for each capability, and behavior changes are proposed in `openspec/changes/` first.
 
 ## Packaging and releases
 
