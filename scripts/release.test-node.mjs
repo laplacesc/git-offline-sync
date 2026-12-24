@@ -12,8 +12,9 @@ import { assetNames, githubClient, prepareAssets as prepareReleaseAssets, publis
 const version = '2.0.3';
 const tag = `v${version}`;
 const repository = 'example/git-offline-sync';
-const notes = '# v2.0.3\n\n## 修复\n\n- 显示完整更新说明。\n- 保留 `Markdown` 与中文。';
-function prepareAssets(directory, v, repo, releaseTag = `v${v}`, body = notes) {
+const notesFor = (v) => `# v${v} — 2026-01-02\n\n## 修复\n- 显示完整更新说明。\n- 保留 \`Markdown\` 与中文。\n\n## 贡献者\n感谢 @laplacesc 的贡献。`;
+const notes = notesFor(version);
+function prepareAssets(directory, v, repo, releaseTag = `v${v}`, body = notesFor(v)) {
   return prepareReleaseAssets(directory, v, repo, releaseTag, body);
 }
 const packet = Buffer.alloc(74);
@@ -124,7 +125,10 @@ test('versions include package, Cargo, Tauri and optional exact tag', (t) => {
 test('preflight creates all three updater targets with matching URL/signature', (t) => {
   const dir = fixture(t);
   const assets = prepareAssets(dir, version, repository, tag);
-  assert.equal(assets.length, 8);
+  assert.equal(assets.length, 9);
+  const sums = readFileSync(join(dir, 'SHA256SUMS.txt'), 'utf8').trimEnd().split('\n');
+  assert.deepEqual(sums, assets.filter(({ name }) => name !== 'SHA256SUMS.txt')
+    .map(({ name, path }) => `${createHash('sha256').update(readFileSync(path)).digest('hex')}  ${name}`));
   const manifest = JSON.parse(readFileSync(join(dir, 'latest.json'), 'utf8'));
   assert.equal(manifest.version, version);
   assert.equal(manifest.notes, notes);
@@ -132,7 +136,7 @@ test('preflight creates all three updater targets with matching URL/signature', 
   assert.equal(manifest.platforms['windows-x86_64'].signature, signature);
   assert.match(manifest.platforms['windows-x86_64'].url, /\/v2\.0\.3\/.*-no-webview2\.exe$/);
   assert.deepEqual(manifest.platforms['darwin-aarch64'], manifest.platforms['darwin-x86_64']);
-  assert.equal(prepareAssets(dir, version, repository).length, 8);
+  assert.equal(prepareAssets(dir, version, repository).length, 9);
 });
 
 test('release notes come from the matching version file and are required', (t) => {
@@ -141,7 +145,8 @@ test('release notes come from the matching version file and are required', (t) =
   assert.throws(() => readReleaseNotes(version, root), /release notes/i);
   write(path, `\n${notes}\n`);
   assert.equal(readReleaseNotes(version, root), notes);
-  for (const content of ['', ' \n ', `GitOfflineSync ${version}`, `# ${tag}`]) {
+  for (const content of ['', ' \n ', `GitOfflineSync ${version}`, `# ${tag}`, notesFor('9.9.9'), notes.replace(' — 2026-01-02', ''),
+    notes.replace('## 修复', '## 下载'), notes.replace('感谢 @laplacesc 的贡献。', ''), notes.replace('## 修复', '## 贡献者\nx\n\n## 修复')]) {
     write(path, content);
     assert.throws(() => readReleaseNotes(version, root), /release notes/i);
     assert.throws(() => prepareAssets(fixture(t), version, repository, tag, content), /release notes/i);
@@ -217,11 +222,12 @@ test('publication is the last operation, after every downloaded checksum is veri
   const create = client.events.find(({ method }) => method === 'POST');
   assert.equal(create.body.draft, true);
   assert.equal(create.body.make_latest, 'false');
+  assert.equal(create.body.name, `${tag} — 2026-01-02`);
   assert.equal(create.body.body, notes);
   assert.equal(create.body.generate_release_notes, undefined);
   assert.equal(client.events.filter(({ method }) => method === 'UPLOAD').length, assets.length);
   assert.equal(client.events.filter(({ method }) => method === 'DIGEST').length, assets.length);
-  assert.deepEqual(client.events.at(-1), { method: 'PATCH', path: '/releases/7', body: { draft: false, prerelease: false, make_latest: 'legacy', body: notes } });
+  assert.deepEqual(client.events.at(-1), { method: 'PATCH', path: '/releases/7', body: { name: `${tag} — 2026-01-02`, draft: false, prerelease: false, make_latest: 'legacy', body: notes } });
 });
 
 test('existing public releases are never mutated or reset to draft', async (t) => {
@@ -251,7 +257,7 @@ test('draft retries do not recreate the release, prereleases cannot become lates
   assert.equal(client.events.filter(({ method }) => method === 'DELETE').length, 1);
   assert.equal(client.events.at(-1).body.make_latest, 'false');
   assert.equal(client.events.at(-1).body.prerelease, true);
-  assert.equal(client.events.at(-1).body.body, notes);
+  assert.equal(client.events.at(-1).body.body, notesFor(preVersion));
 });
 
 test('only HTTP 404 is absence; permission/network/server errors must not create a release', async () => {

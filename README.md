@@ -175,11 +175,11 @@ Local packaging:
 pnpm tauri build
 ```
 
-Before a release, update the app version in `package.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, and `src-tauri/tauri.conf.json` together, and create `docs/releases/v<version>.md`.
+Before a release, update the app version in `package.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, and `src-tauri/tauri.conf.json` together, and create `docs/releases/v<version>.md`. Its first line `# v<version> — YYYY-MM-DD` becomes the Release title; sections follow the [release notes template](https://githubstart.com/zh-Hans/guides/github-release-notes-template/), and publishing stops if the file does not match it (check with `node scripts/check-release-notes.mjs v<version>`).
 
 After you push a `v<version>` tag, [GitHub Actions](.github/workflows/build.yml) runs tests on Windows and macOS, then builds the two Windows installers and the macOS Universal installer. Version tags containing `-` are published as prereleases.
 
-The release pipeline verifies the installers, update archives, signatures, release notes, and the SHA-256 of downloaded files, and publishes the Release only after everything passes. If upload or verification fails, the draft is kept for retry. In-app updates use `latest.json` from the Release.
+The release pipeline verifies the installers, update archives, signatures, release notes, and the SHA-256 of downloaded files, and publishes the Release only after everything passes. If upload or verification fails, the draft is kept for retry. In-app updates use `latest.json` from the Release; `SHA256SUMS.txt` lists the SHA-256 of every other file.
 
 ## Maintainers
 

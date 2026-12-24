@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream, copyFileSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { releaseTitle } from './check-release-notes.mjs';
 import { checkVersions, projectRoot } from './check-version.mjs';
 
 export function assetNames(version) {
@@ -72,9 +73,7 @@ export function stageAssets(label, output, version, root = projectRoot) {
 
 function requireReleaseNotes(notes, version) {
   const content = typeof notes === 'string' ? notes.trim() : '';
-  if (!content || content === `GitOfflineSync ${version}` || content === `# v${version}`) {
-    throw new Error(`Release notes must contain the changes for v${version}`);
-  }
+  releaseTitle(content, `v${version}`);
   return content;
 }
 
@@ -96,7 +95,7 @@ export function prepareAssets(directory, version, repository, tag = `v${version}
   if (tag !== `v${version}`) throw new Error('Release tag/version mismatch');
   const names = assetNames(version);
   const expected = [names.full, `${names.full}.sig`, names.slim, `${names.slim}.sig`, names.dmg, names.mac, `${names.mac}.sig`];
-  const actual = readdirSync(directory).filter((name) => name !== 'latest.json').sort();
+  const actual = readdirSync(directory).filter((name) => name !== 'latest.json' && name !== 'SHA256SUMS.txt').sort();
   if (JSON.stringify(actual) !== JSON.stringify([...expected].sort())) throw new Error('Unexpected or missing release assets');
   for (const name of expected) nonemptyFile(join(directory, name));
   for (const name of [names.full, names.slim, names.mac]) signature(join(directory, `${name}.sig`));
@@ -122,7 +121,10 @@ export function prepareAssets(directory, version, repository, tag = `v${version}
       JSON.stringify(saved.platforms) !== JSON.stringify(manifest.platforms)) {
     throw new Error('Invalid latest.json version, release notes, date, platform URLs or signatures');
   }
-  return [...expected, 'latest.json'].map((name) => ({ name, path: join(directory, name), size: nonemptyFile(join(directory, name)) }));
+  const listed = [...expected, 'latest.json'].sort();
+  writeFileSync(join(directory, 'SHA256SUMS.txt'), listed.map((name) =>
+    `${createHash('sha256').update(readFileSync(join(directory, name))).digest('hex')}  ${name}\n`).join(''));
+  return [...listed, 'SHA256SUMS.txt'].map((name) => ({ name, path: join(directory, name), size: nonemptyFile(join(directory, name)) }));
 }
 
 async function sha256(stream) {
@@ -173,6 +175,7 @@ export async function publishAssets(client, assets, tag) {
   const manifest = JSON.parse(readFileSync(manifestAsset.path, 'utf8'));
   if (tag !== `v${manifest.version}`) throw new Error('Release tag/version mismatch');
   const notes = requireReleaseNotes(manifest.notes, manifest.version);
+  const title = releaseTitle(notes, tag);
   let release = await client.request(`/releases/tags/${encodeURIComponent(tag)}`, { missing: true });
   // GitHub documents the tag endpoint for published releases only. Discover
   // authenticated drafts through the paginated release list when it returns 404.
@@ -190,7 +193,7 @@ export async function publishAssets(client, assets, tag) {
     // Do not let the release API create a tag at an unintended branch HEAD.
     await client.request(`/git/ref/tags/${encodeURIComponent(tag)}`);
     release = await client.request('/releases', {
-      method: 'POST', body: { tag_name: tag, name: tag, draft: true, prerelease: tag.includes('-'), make_latest: 'false', body: notes },
+      method: 'POST', body: { tag_name: tag, name: title, draft: true, prerelease: tag.includes('-'), make_latest: 'false', body: notes },
     });
     requireDraft(release, tag);
   }
@@ -219,7 +222,7 @@ export async function publishAssets(client, assets, tag) {
   // This is the sole publication operation. Failed uploads/checks leave a draft,
   // so releases/latest cannot point at a release missing latest.json or a bundle.
   await client.request(path, {
-    method: 'PATCH', body: { draft: false, prerelease: tag.includes('-'), make_latest: tag.includes('-') ? 'false' : 'legacy', body: notes },
+    method: 'PATCH', body: { name: title, draft: false, prerelease: tag.includes('-'), make_latest: tag.includes('-') ? 'false' : 'legacy', body: notes },
   });
 }
 
