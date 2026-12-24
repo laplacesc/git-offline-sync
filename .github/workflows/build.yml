@@ -1,11 +1,8 @@
-# PR/branch validation never builds installers or reads signing secrets.
 # Tag/manual builds stage every bundle before a tag release is published atomically.
 name: build
 
 on:
-  pull_request:
   push:
-    branches: ["**"]
     tags: ["v*"]
   workflow_dispatch:
 
