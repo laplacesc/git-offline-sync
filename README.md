@@ -1,18 +1,42 @@
+# Git Offline Sync _(git-offline-sync)_
+
 <p align="center">
   <img src="assets/icon/app-icon-windows.svg" alt="Git Offline Sync" width="128" height="128">
 </p>
 
-<h1 align="center">Git Offline Sync (git-offline-sync)</h1>
+[![standard-readme compliant](https://img.shields.io/badge/readme%20style-standard-brightgreen.svg)](https://github.com/RichardLitt/standard-readme)
 
-English | [简体中文](README.zh-CN.md)
+Sync Git repositories between an offline intranet and the internet via git bundle
+
+English | [简体中文](README.zh.md)
 
 Move code between an intranet GitLab and an internet-connected development machine using USB drives or other removable media. On the intranet side, GitLab branches and tags are packed into Git Bundle update packages. The external side imports them, you develop in workspaces, and new commits are packed into a return package that goes back to the intranet, where you review it and push to GitLab. The two sides never need a direct network connection.
 
 Windows and macOS are supported.
 
-## Installation
+## Table of Contents
 
-Both sides need **Git ≥ 2.36**. To use ovnfs workspaces on the external side, you also need **ovnfs ≥ 0.12** (without it, only git worktree workspaces are available). Installers can be copied to offline machines and installed there.
+- [Security](#security)
+- [Install](#install)
+- [Usage](#usage)
+- [Development and verification](#development-and-verification)
+- [Packaging and releases](#packaging-and-releases)
+- [Maintainers](#maintainers)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Security
+
+- **Only import packages from trusted sources.** The app verifies the manifest, file size and SHA-256, repository identity, sequence number, refs, and Git objects; these checks are not equivalent to digital signature authentication.
+- Before import, a package is copied to a private copy and verified, and writes happen only after verification passes. Refs are replaced in a single compare-and-swap, and the import record is written last.
+- Pushing is disabled on the external mirror, and the push URL of the external development repository is disabled; pushes are performed only from the intranet work repository.
+- Push confirmation is bound to the source commit, target ref, remote URL, and old remote commit, and uses an explicit lease; a plan can be executed only once.
+- The app does not touch uncommitted changes. Do not manually delete recovery logs, state backups, export staging directories, or lock files to get around the protections.
+- Logs hide common URL credentials and token parameters but do not detect every secret; check them yourself before sharing.
+
+## Install
+
+Installers can be copied to offline machines and installed there.
 
 | Environment | Installer | Notes |
 | --- | --- | --- |
@@ -20,11 +44,47 @@ Both sides need **Git ≥ 2.36**. To use ovnfs workspaces on the external side, 
 | Windows x64, WebView2 already installed | `*-setup-no-webview2.exe` | Smaller; also used for in-app updates |
 | macOS Intel / Apple Silicon | `*_universal.dmg` | Universal installer for both architectures |
 
+Get the installer for your platform from the [latest release](https://github.com/laplacesc/git-offline-sync/releases/latest), or download it with the GitHub CLI:
+
+```bash
+# Windows x64, first offline install
+gh release download --repo laplacesc/git-offline-sync --pattern '*-setup-with-webview2.exe'
+# Windows x64, WebView2 already installed
+gh release download --repo laplacesc/git-offline-sync --pattern '*-setup-no-webview2.exe'
+# macOS Intel / Apple Silicon
+gh release download --repo laplacesc/git-offline-sync --pattern '*_universal.dmg'
+```
+
 When you first open the unsigned macOS package, try right-clicking the app and choosing "Open". If the system still blocks it, check the prompt under "System Settings → Privacy & Security".
 
 After installing, confirm under Settings → Runtime environment (设置 → 运行环境) that Git (and ovnfs on the external side) is detected. If it is not on PATH, you can specify the executable path. This is also where you choose the terminal used by "Open in terminal" (在终端中打开): the system default, an installed preset terminal, or a custom program. The fonts, icons, styles, and scripts needed offline ship with the app, with no reliance on online CDNs. Accessing GitLab and checking for app updates still require a network.
 
+### Dependencies
+
+Both sides need **Git ≥ 2.36**. To use ovnfs workspaces on the external side, you also need **ovnfs ≥ 0.12** (without it, only git worktree workspaces are available).
+
+### Updating
+
+#### Upgrading from v2
+
+v3 uses a new package format (manifest `format: 3`) and a new configuration file, and does not read v2 configuration or packages:
+
+1. Upgrade both sides to v3 and recreate your projects in "Settings" (设置); you can reuse the existing directories.
+2. The first export on the intranet side produces a full package in a new sequence group; when importing on the external side, confirm "Start a new sequence group" (开始新的序号组).
+3. Finish any incomplete v2 returns before upgrading. Patch returns have been removed in v3.
+
 ## Usage
+
+The app is a desktop GUI: launch the installed app and follow the steps below, or run it from a source checkout.
+
+### Run from source
+
+You need Node ≥ 22.13, pnpm 11.5.0, Rust stable, and the [Tauri v2 build environment](https://v2.tauri.app/start/prerequisites/) for your platform. CI uses Rust 1.98.1.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm tauri dev
+```
 
 ### 1. Create a project
 
@@ -88,33 +148,11 @@ Branch names on the Return export and Returns pages have a copy button next to t
 
 Only one modifying operation runs at a time; other buttons explain why they are unavailable. The log panel at the bottom of the window shows the Git commands executed and their output, and the status bar lets you cancel the running operation. Each Git command can run for at most 30 minutes.
 
-## Upgrading from v2
-
-v3 uses a new package format (manifest `format: 3`) and a new configuration file, and does not read v2 configuration or packages:
-
-1. Upgrade both sides to v3 and recreate your projects in "Settings" (设置); you can reuse the existing directories.
-2. The first export on the intranet side produces a full package in a new sequence group; when importing on the external side, confirm "Start a new sequence group" (开始新的序号组).
-3. Finish any incomplete v2 returns before upgrading. Patch returns have been removed in v3.
-
-## Security boundaries
-
-- **Only import packages from trusted sources.** The app verifies the manifest, file size and SHA-256, repository identity, sequence number, refs, and Git objects; these checks are not equivalent to digital signature authentication.
-- Before import, a package is copied to a private copy and verified, and writes happen only after verification passes. Refs are replaced in a single compare-and-swap, and the import record is written last.
-- Pushing is disabled on the external mirror, and the push URL of the external development repository is disabled; pushes are performed only from the intranet work repository.
-- Push confirmation is bound to the source commit, target ref, remote URL, and old remote commit, and uses an explicit lease; a plan can be executed only once.
-- The app does not touch uncommitted changes. Do not manually delete recovery logs, state backups, export staging directories, or lock files to get around the protections.
-- Logs hide common URL credentials and token parameters but do not detect every secret; check them yourself before sharing.
-
 ## Development and verification
 
 The stack is **Rust + Tauri v2 + React + TypeScript**. UI components are maintained locally in `src/ui/` on top of Radix primitives, styling uses Tailwind CSS v4, and the visual baseline is the Stitch design in `design/stitch/`. The commands and types called by the frontend are generated by tauri-specta into `src/bindings.ts`. See [AGENTS.md](AGENTS.md) for project conventions.
 
-You need Node ≥ 22.13, pnpm 11.5.0, Rust stable, and the [Tauri v2 build environment](https://v2.tauri.app/start/prerequisites/) for your platform. CI uses Rust 1.98.1.
-
-```bash
-pnpm install --frozen-lockfile
-pnpm tauri dev
-```
+To set up a development environment, see [Run from source](#run-from-source).
 
 Before committing, run the commands that match the scope of your change:
 
@@ -142,3 +180,15 @@ Before a release, update the app version in `package.json`, `src-tauri/Cargo.tom
 After you push a `v<version>` tag, [GitHub Actions](.github/workflows/build.yml) runs tests on Windows and macOS, then builds the two Windows installers and the macOS Universal installer. Version tags containing `-` are published as prereleases.
 
 The release pipeline verifies the installers, update archives, signatures, release notes, and the SHA-256 of downloaded files, and publishes the Release only after everything passes. If upload or verification fails, the draft is kept for retry. In-app updates use `latest.json` from the Release.
+
+## Maintainers
+
+[@laplacesc](https://github.com/laplacesc)
+
+## Contributing
+
+Ask questions and report problems in the [issues](https://github.com/laplacesc/git-offline-sync/issues). Pull requests are accepted. Before committing, run the checks listed under [Development and verification](#development-and-verification); propose behavior changes in `openspec/changes/` first.
+
+## License
+
+[MIT](LICENSE) © laplacesc

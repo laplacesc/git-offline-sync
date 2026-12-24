@@ -1,8 +1,12 @@
+# Git 离线同步 _(git-offline-sync)_
+
 <p align="center">
   <img src="assets/icon/app-icon-windows.svg" alt="Git 离线同步" width="128" height="128">
 </p>
 
-<h1 align="center">Git 离线同步（git-offline-sync）</h1>
+[![standard-readme compliant](https://img.shields.io/badge/readme%20style-standard-brightgreen.svg)](https://github.com/RichardLitt/standard-readme)
+
+通过 git bundle 在离线内网与互联网之间同步 Git 仓库
 
 [English](README.md) | 简体中文
 
@@ -10,9 +14,29 @@
 
 支持 Windows 和 macOS。
 
+## 目录
+
+- [安全](#安全)
+- [安装](#安装)
+- [使用](#使用)
+- [开发与验证](#开发与验证)
+- [打包与发布](#打包与发布)
+- [维护者](#维护者)
+- [贡献](#贡献)
+- [许可证](#许可证)
+
+## 安全
+
+- **只导入可信来源的包。** 应用会校验清单、文件大小和 SHA-256、仓库身份、序号、引用和 Git 对象；这些校验不等同于数字签名认证。
+- 包在导入前复制为私有副本再校验，校验通过后才写入；引用一次性以比较并交换方式替换，最后才写入导入记录。
+- 外网镜像禁止推送，外网开发仓库的 push 地址被禁用；推送只在内网工作仓库执行。
+- 推送确认绑定源提交、目标引用、远程地址和远程旧提交，并使用显式 lease；计划只能执行一次。
+- 应用不会改动未提交的修改。不要手动删除恢复日志、状态备份、导出暂存目录或锁文件来绕过保护。
+- 日志会隐藏常见 URL 凭据和令牌参数，但不会检测所有秘密；分享日志前请自行检查。
+
 ## 安装
 
-两端都需要 **Git ≥ 2.36**。外网如需 ovnfs 工作区，另需安装 **ovnfs ≥ 0.12**（未安装时只能使用 git worktree 工作区）。安装包可复制到离线机器安装。
+安装包可复制到离线机器安装。
 
 | 使用环境 | 安装包 | 说明 |
 | --- | --- | --- |
@@ -20,11 +44,47 @@
 | Windows x64，已有 WebView2 | `*-setup-no-webview2.exe` | 体积较小，也用于应用内更新 |
 | macOS Intel / Apple Silicon | `*_universal.dmg` | Universal 安装包，适用于两种架构 |
 
+从[最新发布版本](https://github.com/laplacesc/git-offline-sync/releases/latest)获取对应平台的安装包，或用 GitHub CLI 下载：
+
+```bash
+# Windows x64，首次离线安装
+gh release download --repo laplacesc/git-offline-sync --pattern '*-setup-with-webview2.exe'
+# Windows x64，已有 WebView2
+gh release download --repo laplacesc/git-offline-sync --pattern '*-setup-no-webview2.exe'
+# macOS Intel / Apple Silicon
+gh release download --repo laplacesc/git-offline-sync --pattern '*_universal.dmg'
+```
+
 macOS 未签名安装包首次打开时，可尝试右键应用选择“打开”；如果系统仍拦截，请在“系统设置 → 隐私与安全性”中检查提示。
 
 安装后在「设置 → 运行环境」确认 Git（以及外网的 ovnfs）检测成功；不在 PATH 时可以指定可执行文件路径。「在终端中打开」使用的终端也在这里选择：系统默认、本机已安装的预设终端或自定义程序。离线运行所需的字体、图标、样式和脚本随应用提供，不依赖在线 CDN。访问 GitLab、检查应用更新仍需要网络。
 
+### 依赖
+
+两端都需要 **Git ≥ 2.36**。外网如需 ovnfs 工作区，另需安装 **ovnfs ≥ 0.12**（未安装时只能使用 git worktree 工作区）。
+
+### 更新
+
+#### 从 v2 升级
+
+v3 使用新的包格式（清单 `format: 3`）和新的配置文件，不读取 v2 的配置和包：
+
+1. 两端都升级到 v3，在「设置」中重新建立项目（可以沿用原来的目录）。
+2. 内网第一次导出会生成新序号组的全量包；外网导入时确认“开始新的序号组”。
+3. v2 未完成的回传请在升级前处理完。Patch 回传在 v3 中已移除。
+
 ## 使用
+
+本应用是桌面图形界面程序：启动已安装的应用后按下面的步骤操作，也可以从源码运行。
+
+### 从源码运行
+
+需要 Node ≥ 22.13、pnpm 11.5.0、Rust stable，以及对应平台的 [Tauri v2 构建环境](https://v2.tauri.app/start/prerequisites/)。CI 使用 Rust 1.98.1。
+
+```bash
+pnpm install --frozen-lockfile
+pnpm tauri dev
+```
 
 ### 1. 建立项目
 
@@ -88,33 +148,11 @@ macOS 未签名安装包首次打开时，可尝试右键应用选择“打开�
 
 同一时间只运行一个修改操作，其他按钮会提示原因。窗口底部的日志面板显示执行的 Git 命令和输出；状态栏可以取消正在运行的操作。每个 Git 命令最长运行 30 分钟。
 
-## 从 v2 升级
-
-v3 使用新的包格式（清单 `format: 3`）和新的配置文件，不读取 v2 的配置和包：
-
-1. 两端都升级到 v3，在「设置」中重新建立项目（可以沿用原来的目录）。
-2. 内网第一次导出会生成新序号组的全量包；外网导入时确认“开始新的序号组”。
-3. v2 未完成的回传请在升级前处理完。Patch 回传在 v3 中已移除。
-
-## 安全边界
-
-- **只导入可信来源的包。** 应用会校验清单、文件大小和 SHA-256、仓库身份、序号、引用和 Git 对象；这些校验不等同于数字签名认证。
-- 包在导入前复制为私有副本再校验，校验通过后才写入；引用一次性以比较并交换方式替换，最后才写入导入记录。
-- 外网镜像禁止推送，外网开发仓库的 push 地址被禁用；推送只在内网工作仓库执行。
-- 推送确认绑定源提交、目标引用、远程地址和远程旧提交，并使用显式 lease；计划只能执行一次。
-- 应用不会改动未提交的修改。不要手动删除恢复日志、状态备份、导出暂存目录或锁文件来绕过保护。
-- 日志会隐藏常见 URL 凭据和令牌参数，但不会检测所有秘密；分享日志前请自行检查。
-
 ## 开发与验证
 
 技术栈为 **Rust + Tauri v2 + React + TypeScript**，界面组件基于 Radix 原语在 `src/ui/` 本地维护，样式使用 Tailwind CSS v4，视觉基准为 `design/stitch/` 中的 Stitch 设计稿。前端调用的命令与类型由 tauri-specta 生成到 `src/bindings.ts`。项目约定见 [AGENTS.md](AGENTS.md)。
 
-需要 Node ≥ 22.13、pnpm 11.5.0、Rust stable，以及对应平台的 [Tauri v2 构建环境](https://v2.tauri.app/start/prerequisites/)。CI 使用 Rust 1.98.1。
-
-```bash
-pnpm install --frozen-lockfile
-pnpm tauri dev
-```
+开发环境的搭建见[从源码运行](#从源码运行)。
 
 提交前按改动范围执行：
 
@@ -142,3 +180,15 @@ pnpm tauri build
 推送 `v<版本>` 标签后，[GitHub Actions](.github/workflows/build.yml) 会在 Windows 和 macOS 上执行测试，再构建两种 Windows 安装包和 macOS Universal 安装包。带 `-` 的版本标签作为预发布。
 
 发布流程校验安装包、更新归档、签名、发布说明和下载文件的 SHA-256，全部通过后才公开 Release；上传或校验失败时保留草稿供重试。应用内更新使用 Release 中的 `latest.json`。
+
+## 维护者
+
+[@laplacesc](https://github.com/laplacesc)
+
+## 贡献
+
+提问和反馈问题请使用 [issues](https://github.com/laplacesc/git-offline-sync/issues)。接受 Pull Request。提交前请执行[开发与验证](#开发与验证)中列出的检查；行为变更先在 `openspec/changes/` 中提出。
+
+## 许可证
+
+[MIT](LICENSE) © laplacesc
