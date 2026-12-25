@@ -44,12 +44,18 @@ export const commands = {
 	refreshWorkspace: (projectId: string, target: WorkspaceRef, options?: InvokeOptions) => __TAURI_INVOKE<null>("refresh_workspace", { projectId, target }, options),
 	harvestWorkspace: (projectId: string, target: WorkspaceRef, expectedBranch: string | null, options?: InvokeOptions) => __TAURI_INVOKE<HarvestOutcome_Serialize>("harvest_workspace", { projectId, target, expectedBranch }, options),
 	removeWorkspace: (projectId: string, target: WorkspaceRef, confirmed: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_workspace", { projectId, target, confirmed }, options),
+	/**  自动检查最多等 8 秒，手动检查最多等 15 秒。 */
+	checkUpdate: (manual: boolean, options?: InvokeOptions) => __TAURI_INVOKE<UpdateInfo | null>("check_update", { manual }, options),
+	downloadUpdate: (options?: InvokeOptions) => __TAURI_INVOKE<null>("download_update", undefined, options),
+	/**  启动安装并退出应用，装完自动重启；有变更操作运行时拒绝。 */
+	installUpdate: (options?: InvokeOptions) => __TAURI_INVOKE<null>("install_update", undefined, options),
 };
 
 /** Events */
 export const events = {
 	gitLog: makeEvent<GitLog_Serialize, GitLog_Deserialize>("git-log"),
 	operationChanged: makeEvent<OperationChanged_Serialize, OperationChanged_Deserialize>("operation-changed"),
+	updateProgress: makeEvent<UpdateProgress, UpdateProgress>("update-progress"),
 };
 
 /* Types */
@@ -852,6 +858,14 @@ export type TerminalPreset = {
 };
 
 export type Theme = "system" | "light" | "dark";
+
+export type UpdateInfo = {
+	version: string,
+	notes: string,
+};
+
+/**  下载进度，0–100。 */
+export type UpdateProgress = number;
 
 export type Verdict = { verdict: "next" } | { verdict: "imported" } | { verdict: "gap"; missing: number[] } | { verdict: "needsConfirm"; reason: ConfirmReason } | { verdict: "rejected"; reason: string };
 

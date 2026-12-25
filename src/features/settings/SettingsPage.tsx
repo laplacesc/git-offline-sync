@@ -9,7 +9,7 @@ import { errorText } from "@/lib/format";
 import { useEnvironment, saveConfig } from "@/app/config";
 import { creatingProject, page } from "@/app/nav";
 import { operation, toast } from "@/app/runtime";
-import { checkForUpdates, downloadUpdate, installAndRestart, RELEASES_URL, updateState } from "@/features/update/updater";
+import { checkForUpdates, downloadUpdate, hasUpdate, installAndRestart, RELEASES_URL, updateState } from "@/features/update/updater";
 import { fromDraft, newProject, toDraft, type ProjectDraft } from "./draft";
 
 function PathInput({ id, value, onChange, placeholder, directory = true }: { id: string; value: string; onChange: (v: string) => void; placeholder?: string; directory?: boolean }) {
@@ -320,7 +320,7 @@ export function UpdateCard() {
         actions={<Mono className="text-label text-fg-muted">当前 v{env.data?.version ?? "—"}</Mono>}
       />
       <div className="space-y-3 p-4">
-        {s.status === "available" || s.status === "downloading" || s.status === "downloaded" || s.status === "installed" ? (
+        {hasUpdate(s) ? (
           <Notice tone="info" title={`发现新版本 ${s.version}`}>
             {s.notes ? <pre className="selectable mt-1 max-h-40 overflow-auto font-sans whitespace-pre-wrap">{s.notes}</pre> : null}
           </Notice>
@@ -347,10 +347,10 @@ export function UpdateCard() {
               <Download />
               下载
             </Button>
-          ) : s.status === "downloaded" || s.status === "installed" ? (
+          ) : s.status === "downloaded" ? (
             <Button variant="primary" disabled={busy} onClick={() => void installAndRestart()}>
               <RotateCcw />
-              {s.status === "installed" ? "重启" : "安装并重启"}
+              安装并重启
             </Button>
           ) : (
             <Button loading={s.status === "checking"} disabled={s.status === "downloading"} onClick={() => void checkForUpdates(true)}>
@@ -358,7 +358,7 @@ export function UpdateCard() {
               检查更新
             </Button>
           )}
-          {busy && (s.status === "downloaded" || s.status === "installed") ? <span className="text-label text-warning">有操作正在运行，完成后才能重启</span> : null}
+          {busy && s.status === "downloaded" ? <span className="text-label text-warning">有操作正在运行，完成后才能重启</span> : null}
           <button type="button" className="ml-auto text-label text-accent hover:underline" onClick={() => void openUrl(RELEASES_URL)}>
             发布页
           </button>

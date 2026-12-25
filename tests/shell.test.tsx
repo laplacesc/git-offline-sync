@@ -123,10 +123,37 @@ describe("应用更新", () => {
     expect(screen.getByText("有操作正在运行，完成后才能重启")).toBeTruthy();
   });
 
-  it("手动检查失败时显示原因与发布页入口", async () => {
-    mockCommands({ environment: () => environment() });
-    updateState.set({ status: "error", error: "无法连接到更新服务器，请检查网络。内网离线环境无法检查更新。" });
+  it("检查、下载后安装，安装失败时可重试", async () => {
+    const calls = mockCommands({
+      environment: () => environment(),
+      check_update: () => ({ version: "3.0.1", notes: "修复若干问题" }),
+      download_update: () => null,
+      install_update: () => {
+        throw { kind: "io", message: "磁盘已满", detail: null };
+      },
+    });
+    updateState.set({ status: "idle" });
+    const user = userEvent.setup();
     renderUI(<UpdateCard />);
+    await user.click(await screen.findByRole("button", { name: "检查更新" }));
+    expect(await screen.findByText("修复若干问题")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "下载" }));
+    await user.click(await screen.findByRole("button", { name: "安装并重启" }));
+    expect(await screen.findByText("安装失败：磁盘已满")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "安装并重启" })).toHaveProperty("disabled", false);
+    expect(calls.check_update).toEqual([{ manual: true }]);
+  });
+
+  it("手动检查失败时显示原因与发布页入口", async () => {
+    mockCommands({
+      environment: () => environment(),
+      check_update: () => {
+        throw { kind: "invalid", message: "无法连接到更新服务器，请检查网络。", detail: null };
+      },
+    });
+    updateState.set({ status: "idle" });
+    renderUI(<UpdateCard />);
+    await userEvent.setup().click(await screen.findByRole("button", { name: "检查更新" }));
     expect(await screen.findByText(/无法连接到更新服务器/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "打开发布页" })).toBeTruthy();
   });

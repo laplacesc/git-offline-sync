@@ -9,8 +9,6 @@
     "core:default",
     "opener:default",
     "dialog:default",
-    "core:window:allow-start-dragging",
-    "updater:default",
-    "process:allow-restart"
+    "core:window:allow-start-dragging"
   ]
 }

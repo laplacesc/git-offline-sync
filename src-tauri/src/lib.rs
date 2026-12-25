@@ -117,9 +117,6 @@ pub fn run() {
                 .with_state_flags(WINDOW_STATE_FLAGS)
                 .build(),
         )
-        // 检查 / 下载 / 安装更新（GitHub Releases 上的 latest.json），安装后重启
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_process::init())
         .setup(move |app| {
             bindings.mount_events(app);
             app.manage(commands::AppState::new(app.path().app_config_dir()?));

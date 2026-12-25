@@ -179,7 +179,7 @@ Before a release, update the app version in `package.json`, `src-tauri/Cargo.tom
 
 After you push a `v<version>` tag, [GitHub Actions](.github/workflows/build.yml) runs tests on Windows and macOS, then builds the two Windows installers and the macOS Universal installer. Version tags containing `-` are published as prereleases.
 
-The release pipeline verifies the installers, update archives, signatures, release notes, and the SHA-256 of downloaded files, and publishes the Release only after everything passes. If upload or verification fails, the draft is kept for retry. In-app updates use `latest.json` from the Release; `SHA256SUMS.txt` lists the SHA-256 of every other file.
+The release pipeline verifies the installers, update archive, release notes, and the SHA-256 of downloaded files, and publishes the Release only after everything passes. If upload or verification fails, the draft is kept for retry. In-app updates query the latest Release through the GitHub API and verify the download against `git-offline-sync_<version>_checksums.txt`, which lists the SHA-256 of every other file.
 
 ## Maintainers
 

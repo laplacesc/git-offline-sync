@@ -3,6 +3,7 @@
 
 pub mod extranet;
 pub mod intranet;
+pub mod update;
 pub mod workspace;
 
 use std::path::{Path, PathBuf};
@@ -56,6 +57,9 @@ pub struct AppState {
     operations: OperationRegistry,
     label: Mutex<Option<String>>,
     ovnfs: Mutex<Option<(OvnfsStatus, Option<Ovnfs>)>>,
+    /// 最近一次检查发现的新版本，以及已下载并校验的更新文件。
+    release: Mutex<Option<crate::core::update::Release>>,
+    update_file: Mutex<Option<PathBuf>>,
 }
 
 impl AppState {
@@ -66,6 +70,8 @@ impl AppState {
             operations: OperationRegistry::default(),
             label: Mutex::default(),
             ovnfs: Mutex::default(),
+            release: Mutex::default(),
+            update_file: Mutex::default(),
         }
     }
 }
@@ -450,8 +456,15 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
             workspace::refresh_workspace,
             workspace::harvest_workspace,
             workspace::remove_workspace,
+            update::check_update,
+            update::download_update,
+            update::install_update,
         ])
-        .events(tauri_specta::collect_events![GitLog, OperationChanged])
+        .events(tauri_specta::collect_events![
+            GitLog,
+            OperationChanged,
+            update::UpdateProgress
+        ])
         .typ::<AppError>()
         .dangerously_cast_bigints_to_number()
 }

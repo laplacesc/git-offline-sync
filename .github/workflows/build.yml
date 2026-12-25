@@ -96,10 +96,11 @@ jobs:
       - run: pnpm check:version
       # The Node driver inserts Cargo arguments without shell/shim parsing.
       - run: node scripts/build.mjs --ci --config src-tauri/tauri.release.conf.json ${{ matrix.args }}
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
-      - name: Validate and stage this platform's installers and signatures
+      - name: Archive the macOS app for in-app updates
+        if: matrix.os == 'macos-latest'
+        working-directory: src-tauri/target/universal-apple-darwin/release/bundle/macos
+        run: ditto -c -k --keepParent GitOfflineSync.app GitOfflineSync.zip
+      - name: Validate and stage this platform's installers
         run: node scripts/release.mjs stage ${{ matrix.label }} release-assets
       - uses: actions/upload-artifact@v4
         with:
@@ -124,7 +125,7 @@ jobs:
           pattern: bundle-*
           path: bundles
           merge-multiple: true
-      - name: Preflight installers, updater archives, signatures and latest.json
+      - name: Preflight installers, updater archive and checksums
         run: node scripts/release.mjs preflight bundles
       # A public release is never reset to draft, overwritten or deleted.
       # Failures leave only a draft; a retry can replace its partial assets.

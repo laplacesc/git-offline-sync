@@ -6,20 +6,14 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
-import { checkVersions } from './check-version.mjs';
-import { assetNames, githubClient, prepareAssets as prepareReleaseAssets, publishAssets, readReleaseNotes, stageAssets } from './release.mjs';
+import { checkVersions, projectRoot } from './check-version.mjs';
+import { assetNames, checksumsName, githubClient, prepareAssets, publishAssets, readReleaseNotes, stageAssets } from './release.mjs';
 
 const version = '2.0.3';
 const tag = `v${version}`;
 const repository = 'example/git-offline-sync';
 const notesFor = (v) => `# v${v} — 2026-01-02\n\n## 修复\n- 显示完整更新说明。\n- 保留 \`Markdown\` 与中文。\n\n## 贡献者\n感谢 @laplacesc 的贡献。`;
 const notes = notesFor(version);
-function prepareAssets(directory, v, repo, releaseTag = `v${v}`, body = notesFor(v)) {
-  return prepareReleaseAssets(directory, v, repo, releaseTag, body);
-}
-const packet = Buffer.alloc(74);
-packet.write('ED');
-const signature = Buffer.from(`untrusted comment: fixture\n${packet.toString('base64')}\ntrusted comment: fixture\n${Buffer.alloc(64).toString('base64')}\n`).toString('base64');
 
 function temporary(t) {
   const dir = mkdtempSync(join(tmpdir(), 'release-test-'));
@@ -36,7 +30,6 @@ function fixture(t, v = version) {
   const dir = temporary(t);
   const names = assetNames(v);
   for (const name of Object.values(names)) write(join(dir, name), `fixture ${name}`);
-  for (const name of [names.full, names.slim, names.mac]) write(join(dir, `${name}.sig`), signature);
   return dir;
 }
 
@@ -122,21 +115,22 @@ test('versions include package, Cargo, Tauri and optional exact tag', (t) => {
   assert.throws(() => checkVersions(dir), /Version mismatch/);
 });
 
-test('preflight creates all three updater targets with matching URL/signature', (t) => {
+test('preflight lists every installer in the checksums file and can be retried', (t) => {
   const dir = fixture(t);
-  const assets = prepareAssets(dir, version, repository, tag);
-  assert.equal(assets.length, 9);
-  const sums = readFileSync(join(dir, 'SHA256SUMS.txt'), 'utf8').trimEnd().split('\n');
-  assert.deepEqual(sums, assets.filter(({ name }) => name !== 'SHA256SUMS.txt')
+  const assets = prepareAssets(dir, version, tag);
+  assert.deepEqual(assets.map(({ name }) => name), [...Object.values(assetNames(version)).sort(), checksumsName(version)]);
+  const sums = readFileSync(join(dir, checksumsName(version)), 'utf8').trimEnd().split('\n');
+  assert.deepEqual(sums, assets.slice(0, -1)
     .map(({ name, path }) => `${createHash('sha256').update(readFileSync(path)).digest('hex')}  ${name}`));
-  const manifest = JSON.parse(readFileSync(join(dir, 'latest.json'), 'utf8'));
-  assert.equal(manifest.version, version);
-  assert.equal(manifest.notes, notes);
-  assert.deepEqual(Object.keys(manifest.platforms), ['windows-x86_64', 'darwin-aarch64', 'darwin-x86_64']);
-  assert.equal(manifest.platforms['windows-x86_64'].signature, signature);
-  assert.match(manifest.platforms['windows-x86_64'].url, /\/v2\.0\.3\/.*-no-webview2\.exe$/);
-  assert.deepEqual(manifest.platforms['darwin-aarch64'], manifest.platforms['darwin-x86_64']);
-  assert.equal(prepareAssets(dir, version, repository).length, 9);
+  assert.equal(prepareAssets(dir, version).length, assets.length);
+});
+
+test('asset names match what the in-app updater looks for', () => {
+  const updater = readFileSync(join(projectRoot, 'src-tauri/src/core/update.rs'), 'utf8');
+  const names = assetNames(version);
+  for (const name of [names.mac, names.slim, checksumsName(version)]) {
+    assert.ok(updater.includes(`"${name.replace(`git-offline-sync_${version}_`, '')}"`), name);
+  }
 });
 
 test('release notes come from the matching version file and are required', (t) => {
@@ -149,54 +143,29 @@ test('release notes come from the matching version file and are required', (t) =
     notes.replace('## 修复', '## 下载'), notes.replace('感谢 @laplacesc 的贡献。', ''), notes.replace('## 修复', '## 贡献者\nx\n\n## 修复')]) {
     write(path, content);
     assert.throws(() => readReleaseNotes(version, root), /release notes/i);
-    assert.throws(() => prepareAssets(fixture(t), version, repository, tag, content), /release notes/i);
   }
 });
 
-test('current version embeds its checked-in notes in the updater manifest', (t) => {
-  const currentVersion = checkVersions();
-  const dir = fixture(t, currentVersion);
-  prepareReleaseAssets(dir, currentVersion, repository);
-  const manifest = JSON.parse(readFileSync(join(dir, 'latest.json'), 'utf8'));
-  assert.equal(manifest.notes, readReleaseNotes(currentVersion));
-  assert.notEqual(manifest.notes, `GitOfflineSync ${currentVersion}`);
+test('current version has checked-in release notes', () => {
+  assert.doesNotThrow(() => readReleaseNotes(checkVersions()));
 });
 
-test('preflight rejects missing, empty, unexpected and invalidly signed assets', (t) => {
-  for (const fault of ['missing', 'empty', 'unexpected', 'signature']) {
+test('preflight rejects missing, empty and unexpected assets and a tag mismatch', (t) => {
+  for (const fault of ['missing', 'empty', 'unexpected']) {
     const dir = fixture(t);
     const name = assetNames(version).slim;
-    if (fault === 'missing') rmSync(join(dir, `${name}.sig`));
+    if (fault === 'missing') rmSync(join(dir, name));
     if (fault === 'empty') write(join(dir, name), '');
     if (fault === 'unexpected') write(join(dir, 'old.exe'), 'stale');
-    if (fault === 'signature') write(join(dir, `${name}.sig`), 'not a signature');
-    assert.throws(() => prepareAssets(dir, version, repository), /asset|signature/i, fault);
+    assert.throws(() => prepareAssets(dir, version), /asset/i, fault);
   }
+  assert.throws(() => prepareAssets(fixture(t), version, 'v1.0.0'), /tag\/version/);
 });
 
-test('preflight rejects stale JSON, altered URLs/signatures and tag mismatch', (t) => {
-  for (const fault of ['version', 'url', 'signature', 'date', 'json', 'notes']) {
-    const dir = fixture(t);
-    prepareAssets(dir, version, repository);
-    const path = join(dir, 'latest.json');
-    const manifest = JSON.parse(readFileSync(path, 'utf8'));
-    if (fault === 'version') manifest.version = '1.0.0';
-    if (fault === 'url') manifest.platforms['windows-x86_64'].url = 'https://example.com/wrong.exe';
-    if (fault === 'signature') manifest.platforms['darwin-aarch64'].signature = 'other';
-    if (fault === 'date') manifest.pub_date = 'bad date';
-    if (fault === 'notes') manifest.notes = `GitOfflineSync ${version}`;
-    write(path, fault === 'json' ? '{' : JSON.stringify(manifest));
-    assert.throws(() => prepareAssets(dir, version, repository));
-  }
-  assert.throws(() => prepareAssets(fixture(t), version, repository, 'v1.0.0'), /tag\/version/);
-});
-
-test('stage requires exactly one correctly versioned installer and its signature', (t) => {
+test('stage requires exactly one correctly versioned installer', (t) => {
   const root = temporary(t);
   const source = join(root, `src-tauri/target/release/bundle/nsis/GitOfflineSync_${version}_x64-setup.exe`);
   write(source, 'installer');
-  assert.throws(() => stageAssets('windows-no-webview2', join(root, 'out'), version, root));
-  write(`${source}.sig`, signature);
   stageAssets('windows-no-webview2', join(root, 'out'), version, root);
   assert.equal(readFileSync(join(root, 'out', assetNames(version).slim), 'utf8'), 'installer');
   assert.throws(() => stageAssets('windows-no-webview2', join(root, 'out'), version, root), /empty/);
@@ -204,21 +173,21 @@ test('stage requires exactly one correctly versioned installer and its signature
   assert.throws(() => stageAssets('windows-no-webview2', join(root, 'out2'), version, root), /exactly one/);
 });
 
-test('macOS staging requires dmg, updater archive and signature', (t) => {
+test('macOS staging requires dmg and updater archive', (t) => {
   const root = temporary(t);
   const bundle = join(root, 'src-tauri/target/universal-apple-darwin/release/bundle');
-  write(join(bundle, 'dmg', assetNames(version).dmg), 'dmg');
-  write(join(bundle, 'macos/GitOfflineSync.app.tar.gz'), 'archive');
+  write(join(bundle, `dmg/GitOfflineSync_${version}_universal.dmg`), 'dmg');
+  mkdirSync(join(bundle, 'macos'));
   assert.throws(() => stageAssets('macos-universal', join(root, 'out'), version, root));
-  write(join(bundle, 'macos/GitOfflineSync.app.tar.gz.sig'), signature);
+  write(join(bundle, 'macos/GitOfflineSync.zip'), 'archive');
   stageAssets('macos-universal', join(root, 'out'), version, root);
   assert.equal(readFileSync(join(root, 'out', assetNames(version).mac), 'utf8'), 'archive');
 });
 
 test('publication is the last operation, after every downloaded checksum is verified', async (t) => {
-  const assets = prepareAssets(fixture(t), version, repository);
+  const assets = prepareAssets(fixture(t), version);
   const client = apiMock(assets);
-  await publishAssets(client, assets, tag);
+  await publishAssets(client, assets, tag, notes);
   const create = client.events.find(({ method }) => method === 'POST');
   assert.equal(create.body.draft, true);
   assert.equal(create.body.make_latest, 'false');
@@ -231,17 +200,17 @@ test('publication is the last operation, after every downloaded checksum is veri
 });
 
 test('existing public releases are never mutated or reset to draft', async (t) => {
-  const assets = prepareAssets(fixture(t), version, repository);
+  const assets = prepareAssets(fixture(t), version);
   const client = apiMock(assets, { existing: { id: 7, draft: false, tag_name: tag } });
-  await assert.rejects(publishAssets(client, assets, tag), /Refusing/);
+  await assert.rejects(publishAssets(client, assets, tag, notes), /Refusing/);
   assert.equal(client.events.length, 1);
 });
 
 test('partial upload and checksum failures leave a draft, never publish', async (t) => {
-  const assets = prepareAssets(fixture(t), version, repository);
+  const assets = prepareAssets(fixture(t), version);
   for (const failure of [{ failUpload: true }, { corrupt: true }, { publishDuringUpload: true }, { extra: true }]) {
     const client = apiMock(assets, failure);
-    await assert.rejects(publishAssets(client, assets, tag));
+    await assert.rejects(publishAssets(client, assets, tag, notes));
     assert.equal(client.events.some(({ method }) => method === 'PATCH'), false);
     assert.equal(client.events.some(({ method }) => method === 'DELETE'), false);
   }
@@ -250,9 +219,9 @@ test('partial upload and checksum failures leave a draft, never publish', async 
 test('draft retries do not recreate the release, prereleases cannot become latest', async (t) => {
   const preVersion = '2.0.4-beta.1';
   const preTag = `v${preVersion}`;
-  const assets = prepareAssets(fixture(t, preVersion), preVersion, repository);
+  const assets = prepareAssets(fixture(t, preVersion), preVersion);
   const client = apiMock(assets, { existing: { id: 7, draft: true, tag_name: preTag }, hideDraft: true, partial: true });
-  await publishAssets(client, assets, preTag);
+  await publishAssets(client, assets, preTag, notesFor(preVersion));
   assert.equal(client.events.some(({ method }) => method === 'POST'), false);
   assert.equal(client.events.filter(({ method }) => method === 'DELETE').length, 1);
   assert.equal(client.events.at(-1).body.make_latest, 'false');

@@ -179,7 +179,7 @@ pnpm tauri build
 
 推送 `v<版本>` 标签后，[GitHub Actions](.github/workflows/build.yml) 会在 Windows 和 macOS 上执行测试，再构建两种 Windows 安装包和 macOS Universal 安装包。带 `-` 的版本标签作为预发布。
 
-发布流程校验安装包、更新归档、签名、发布说明和下载文件的 SHA-256，全部通过后才公开 Release；上传或校验失败时保留草稿供重试。应用内更新使用 Release 中的 `latest.json`；`SHA256SUMS.txt` 列出其余文件的 SHA-256。
+发布流程校验安装包、更新归档、发布说明和下载文件的 SHA-256，全部通过后才公开 Release；上传或校验失败时保留草稿供重试。应用内更新通过 GitHub API 查询最新 Release，并按 `git-offline-sync_<version>_checksums.txt` 校验下载的文件；该文件列出其余文件的 SHA-256。
 
 ## 维护者
 
