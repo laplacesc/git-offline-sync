@@ -12,8 +12,7 @@ import { assetNames, checksumsName, githubClient, prepareAssets, publishAssets, 
 const version = '2.0.3';
 const tag = `v${version}`;
 const repository = 'example/git-offline-sync';
-const notesFor = (v) => `# v${v} — 2026-01-02\n\n## 修复\n- 显示完整更新说明。\n- 保留 \`Markdown\` 与中文。\n\n## 贡献者\n感谢 @laplacesc 的贡献。`;
-const notes = notesFor(version);
+const notes = '## 修复\n- 显示完整更新说明。\n- 保留 `Markdown` 与中文。\n\n## 贡献者\n感谢 @laplacesc 的贡献。';
 
 function temporary(t) {
   const dir = mkdtempSync(join(tmpdir(), 'release-test-'));
@@ -139,7 +138,7 @@ test('release notes come from the matching version file and are required', (t) =
   assert.throws(() => readReleaseNotes(version, root), /release notes/i);
   write(path, `\n${notes}\n`);
   assert.equal(readReleaseNotes(version, root), notes);
-  for (const content of ['', ' \n ', `GitOfflineSync ${version}`, `# ${tag}`, notesFor('9.9.9'), notes.replace(' — 2026-01-02', ''),
+  for (const content of ['', ' \n ', `GitOfflineSync ${version}`, `# ${tag}`, `# ${tag}\n\n${notes}`,
     notes.replace('## 修复', '## 下载'), notes.replace('感谢 @laplacesc 的贡献。', ''), notes.replace('## 修复', '## 贡献者\nx\n\n## 修复')]) {
     write(path, content);
     assert.throws(() => readReleaseNotes(version, root), /release notes/i);
@@ -191,12 +190,12 @@ test('publication is the last operation, after every downloaded checksum is veri
   const create = client.events.find(({ method }) => method === 'POST');
   assert.equal(create.body.draft, true);
   assert.equal(create.body.make_latest, 'false');
-  assert.equal(create.body.name, `${tag} — 2026-01-02`);
+  assert.equal(create.body.name, tag);
   assert.equal(create.body.body, notes);
   assert.equal(create.body.generate_release_notes, undefined);
   assert.equal(client.events.filter(({ method }) => method === 'UPLOAD').length, assets.length);
   assert.equal(client.events.filter(({ method }) => method === 'DIGEST').length, assets.length);
-  assert.deepEqual(client.events.at(-1), { method: 'PATCH', path: '/releases/7', body: { name: `${tag} — 2026-01-02`, draft: false, prerelease: false, make_latest: 'legacy', body: notes } });
+  assert.deepEqual(client.events.at(-1), { method: 'PATCH', path: '/releases/7', body: { name: tag, draft: false, prerelease: false, make_latest: 'legacy', body: notes } });
 });
 
 test('existing public releases are never mutated or reset to draft', async (t) => {
@@ -221,12 +220,12 @@ test('draft retries do not recreate the release, prereleases cannot become lates
   const preTag = `v${preVersion}`;
   const assets = prepareAssets(fixture(t, preVersion), preVersion);
   const client = apiMock(assets, { existing: { id: 7, draft: true, tag_name: preTag }, hideDraft: true, partial: true });
-  await publishAssets(client, assets, preTag, notesFor(preVersion));
+  await publishAssets(client, assets, preTag, notes);
   assert.equal(client.events.some(({ method }) => method === 'POST'), false);
   assert.equal(client.events.filter(({ method }) => method === 'DELETE').length, 1);
   assert.equal(client.events.at(-1).body.make_latest, 'false');
   assert.equal(client.events.at(-1).body.prerelease, true);
-  assert.equal(client.events.at(-1).body.body, notesFor(preVersion));
+  assert.equal(client.events.at(-1).body.body, notes);
 });
 
 test('only HTTP 404 is absence; permission/network/server errors must not create a release', async () => {

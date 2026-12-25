@@ -297,14 +297,14 @@ fn check_replaceable(app: &Path) -> Result<()> {
 mod tests {
     use super::*;
 
-    const RELEASE: &str = r##"{
+    const RELEASE: &str = r###"{
         "tag_name": "v3.10.0", "prerelease": false, "draft": false,
-        "body": "# v3.10.0 — 2026-12-25\r\n\r\n## 修复\r\n- x\r\n",
+        "body": "## 修复\r\n- x\r\n",
         "assets": [
           {"name": "git-offline-sync_3.10.0_darwin_universal.zip", "browser_download_url": "https://x/zip", "size": 3},
           {"name": "git-offline-sync_3.10.0_checksums.txt", "browser_download_url": "https://x/sums", "size": 100}
         ]
-    }"##;
+    }"###;
     const MAC: &str = "darwin_universal.zip";
 
     #[test]

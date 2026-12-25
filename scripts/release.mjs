@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream, copyFileSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { releaseTitle } from './check-release-notes.mjs';
+import { checkReleaseNotes } from './check-release-notes.mjs';
 import { checkVersions, projectRoot } from './check-version.mjs';
 
 export function assetNames(version) {
@@ -56,7 +56,7 @@ export function stageAssets(label, output, version, root = projectRoot) {
 
 function requireReleaseNotes(notes, version) {
   const content = typeof notes === 'string' ? notes.trim() : '';
-  releaseTitle(content, `v${version}`);
+  checkReleaseNotes(content, `v${version}`);
   return content;
 }
 
@@ -128,7 +128,7 @@ function requireDraft(release, tag) {
 }
 
 export async function publishAssets(client, assets, tag, notes) {
-  const title = releaseTitle(notes, tag);
+  checkReleaseNotes(notes, tag);
   let release = await client.request(`/releases/tags/${encodeURIComponent(tag)}`, { missing: true });
   // GitHub documents the tag endpoint for published releases only. Discover
   // authenticated drafts through the paginated release list when it returns 404.
@@ -146,7 +146,7 @@ export async function publishAssets(client, assets, tag, notes) {
     // Do not let the release API create a tag at an unintended branch HEAD.
     await client.request(`/git/ref/tags/${encodeURIComponent(tag)}`);
     release = await client.request('/releases', {
-      method: 'POST', body: { tag_name: tag, name: title, draft: true, prerelease: tag.includes('-'), make_latest: 'false', body: notes },
+      method: 'POST', body: { tag_name: tag, name: tag, draft: true, prerelease: tag.includes('-'), make_latest: 'false', body: notes },
     });
     requireDraft(release, tag);
   }
@@ -175,7 +175,7 @@ export async function publishAssets(client, assets, tag, notes) {
   // This is the sole publication operation. Failed uploads/checks leave a draft,
   // so releases/latest cannot point at a release missing an asset or its checksums.
   await client.request(path, {
-    method: 'PATCH', body: { name: title, draft: false, prerelease: tag.includes('-'), make_latest: tag.includes('-') ? 'false' : 'legacy', body: notes },
+    method: 'PATCH', body: { name: tag, draft: false, prerelease: tag.includes('-'), make_latest: tag.includes('-') ? 'false' : 'legacy', body: notes },
   });
 }
 
