@@ -175,7 +175,7 @@ cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D w
 pnpm tauri build
 ```
 
-发布前同步更新 `package.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock` 和 `src-tauri/tauri.conf.json` 的应用版本，并创建 `docs/releases/v<版本>.md`。Release 标题就是 tag，正文从二级标题开始，章节遵循 [Release Notes 模板](https://githubstart.com/zh-Hans/guides/github-release-notes-template/)，不符合时停止发布（可用 `node scripts/check-release-notes.mjs v<版本>` 检查）。
+发布前同步更新 `package.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock` 和 `src-tauri/tauri.conf.json` 的应用版本，并创建 `docs/releases/v<版本>.md`。Release 标题自动写成 `v<版本> — <发布日期>`，正文从二级标题开始，章节遵循 [Release Notes 模板](https://githubstart.com/zh-Hans/guides/github-release-notes-template/)，不符合时停止发布（可用 `node scripts/check-release-notes.mjs v<版本>` 检查）。
 
 推送 `v<版本>` 标签后，[GitHub Actions](.github/workflows/build.yml) 会在 Windows 和 macOS 上执行测试，再构建两种 Windows 安装包和 macOS Universal 安装包。带 `-` 的版本标签作为预发布。
 

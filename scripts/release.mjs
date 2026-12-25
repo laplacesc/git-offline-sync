@@ -129,6 +129,8 @@ function requireDraft(release, tag) {
 
 export async function publishAssets(client, assets, tag, notes) {
   checkReleaseNotes(notes, tag);
+  // sv-SE formats dates as YYYY-MM-DD.
+  const title = `${tag} — ${new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format()}`;
   let release = await client.request(`/releases/tags/${encodeURIComponent(tag)}`, { missing: true });
   // GitHub documents the tag endpoint for published releases only. Discover
   // authenticated drafts through the paginated release list when it returns 404.
@@ -146,7 +148,7 @@ export async function publishAssets(client, assets, tag, notes) {
     // Do not let the release API create a tag at an unintended branch HEAD.
     await client.request(`/git/ref/tags/${encodeURIComponent(tag)}`);
     release = await client.request('/releases', {
-      method: 'POST', body: { tag_name: tag, name: tag, draft: true, prerelease: tag.includes('-'), make_latest: 'false', body: notes },
+      method: 'POST', body: { tag_name: tag, name: title, draft: true, prerelease: tag.includes('-'), make_latest: 'false', body: notes },
     });
     requireDraft(release, tag);
   }
@@ -175,7 +177,7 @@ export async function publishAssets(client, assets, tag, notes) {
   // This is the sole publication operation. Failed uploads/checks leave a draft,
   // so releases/latest cannot point at a release missing an asset or its checksums.
   await client.request(path, {
-    method: 'PATCH', body: { name: tag, draft: false, prerelease: tag.includes('-'), make_latest: tag.includes('-') ? 'false' : 'legacy', body: notes },
+    method: 'PATCH', body: { name: title, draft: false, prerelease: tag.includes('-'), make_latest: tag.includes('-') ? 'false' : 'legacy', body: notes },
   });
 }
 

@@ -190,12 +190,12 @@ test('publication is the last operation, after every downloaded checksum is veri
   const create = client.events.find(({ method }) => method === 'POST');
   assert.equal(create.body.draft, true);
   assert.equal(create.body.make_latest, 'false');
-  assert.equal(create.body.name, tag);
+  assert.match(create.body.name, /^v2\.0\.3 — \d{4}-\d{2}-\d{2}$/);
   assert.equal(create.body.body, notes);
   assert.equal(create.body.generate_release_notes, undefined);
   assert.equal(client.events.filter(({ method }) => method === 'UPLOAD').length, assets.length);
   assert.equal(client.events.filter(({ method }) => method === 'DIGEST').length, assets.length);
-  assert.deepEqual(client.events.at(-1), { method: 'PATCH', path: '/releases/7', body: { name: tag, draft: false, prerelease: false, make_latest: 'legacy', body: notes } });
+  assert.deepEqual(client.events.at(-1), { method: 'PATCH', path: '/releases/7', body: { name: create.body.name, draft: false, prerelease: false, make_latest: 'legacy', body: notes } });
 });
 
 test('existing public releases are never mutated or reset to draft', async (t) => {

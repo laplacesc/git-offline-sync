@@ -175,7 +175,7 @@ Local packaging:
 pnpm tauri build
 ```
 
-Before a release, update the app version in `package.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, and `src-tauri/tauri.conf.json` together, and create `docs/releases/v<version>.md`. The tag becomes the Release title, so the file starts with a `##` section; sections follow the [release notes template](https://githubstart.com/zh-Hans/guides/github-release-notes-template/), and publishing stops if the file does not match it (check with `node scripts/check-release-notes.mjs v<version>`).
+Before a release, update the app version in `package.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, and `src-tauri/tauri.conf.json` together, and create `docs/releases/v<version>.md`. The Release title is `v<version> — <publish date>`, so the file starts with a `##` section; sections follow the [release notes template](https://githubstart.com/zh-Hans/guides/github-release-notes-template/), and publishing stops if the file does not match it (check with `node scripts/check-release-notes.mjs v<version>`).
 
 After you push a `v<version>` tag, [GitHub Actions](.github/workflows/build.yml) runs tests on Windows and macOS, then builds the two Windows installers and the macOS Universal installer. Version tags containing `-` are published as prereleases.
 
